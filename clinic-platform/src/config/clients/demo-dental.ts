@@ -54,7 +54,7 @@ export const demoDental = {
     headline: "Book your dental visit in under a minute",
     subheadline:
       "Choose a treatment and a time that suits you. We'll confirm on WhatsApp, so there's no phone queue.",
-    replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours",
+    replyPromise: "We confirm the exact time on WhatsApp within 5 minutes during opening hours",
     replyTime: "5 min",
     metaDescription:
       "Book a check-up, cleaning, whitening or emergency visit in Wuse II, Abuja. Pick a time online and get confirmed on WhatsApp.",

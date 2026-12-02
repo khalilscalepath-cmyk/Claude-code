@@ -4,14 +4,16 @@ A booking page and patient follow-up system for private dental clinics and med s
 launch in Abuja and later serve US/UK clinics and multi-location groups. One codebase serves any
 clinic: everything clinic-specific lives in a single config file.
 
-**Milestone 1 (this version):** the mobile booking page with the top offer, a Dental / Med spa
-demo switcher, the one-question-at-a-time booking card, and `POST /api/leads`, which saves each
-request. It runs with **zero API keys** in Demo/Sandbox mode.
+**Milestones 1 and 2 (this version):** the mobile booking page with the top offer, a Dental /
+Med spa demo switcher and the one-question-at-a-time booking card. Each request is saved and
+confirmed on WhatsApp within seconds, with Prices / Location / Change time buttons that answer
+themselves, and the front desk gets an email. It runs with **zero API keys** in Demo/Sandbox
+mode: the page shows the exact message a patient would get, and nothing is sent.
 
 | Employee | What it does | Status |
 |---|---|---|
 | #1 Booking page | Fast mobile page, voucher, 3-step booking | ✅ Milestone 1 |
-| #4 Instant reply | WhatsApp/SMS/email confirmation in seconds, response time logged | Milestone 2 |
+| #4 Instant reply | WhatsApp confirmation in seconds, button answers, front-desk email, response time logged | ✅ Milestone 2 |
 | Agency hub | `/agency`: prospect tracker, checklists, live demo controls | Milestone 3 |
 | #2 Recall | Daily `/api/cron/reactivate`: recalls, reminders, no-show reschedules | Milestone 4 |
 | #3 Reviews → referrals | `/api/webhooks/visit-completed`: review link, then referral ask | Milestone 4 |
@@ -32,7 +34,8 @@ npm run dev            # http://localhost:3000
 
 - `/`: the active clinic (default: dental demo)
 - `/demo/dental` and `/demo/medspa`: the two demos (404 when a live clinic is active)
-- `POST /api/leads`: save a booking request (see `src/lib/leads/input.ts` for the fields)
+- `POST /api/leads`: save a booking request and confirm it (fields in `src/lib/leads/input.ts`)
+- `GET|POST /api/webhooks/whatsapp`: Meta's webhook (receipts, button taps, STOP)
 
 ## Swap in a clinic (co-build)
 
@@ -61,8 +64,9 @@ photo, so contrast stays checkable. Without photos, the page uses the dark frame
 ## Environment variables
 
 All optional; see [.env.example](.env.example). `CLIENT_ID` picks the clinic. `DATABASE_URL`
-switches bookings from the in-memory sandbox to Postgres. The messaging keys are read from
-Milestone 2 onwards.
+switches bookings from the in-memory sandbox to Postgres. `WHATSAPP_*` and `RESEND_*` switch on
+real messages: step-by-step setup, including the exact template to submit to Meta, is in
+[docs/whatsapp-templates.md](docs/whatsapp-templates.md).
 
 ## Deploy on Vercel
 
@@ -71,7 +75,8 @@ Milestone 2 onwards.
 3. Optional: add `CLIENT_ID`, and add Neon Postgres from the Vercel Marketplace (it sets
    `DATABASE_URL`), then run `npm run db:migrate` once with that URL.
 
-One Vercel project per clinic, all from this repo, each with its own `CLIENT_ID`.
+One Vercel project per clinic, all from this repo, each with its own `CLIENT_ID`. Functions run
+in London (`lhr1`, set in `vercel.json`), the closest region to Abuja and to Meta's API.
 
 ## Checks
 
@@ -103,6 +108,7 @@ src/
     page.tsx                  active clinic
     demo/[preset]/page.tsx    /demo/dental, /demo/medspa
     api/leads/route.ts        POST /api/leads
+    api/webhooks/whatsapp/    Meta webhook: receipts, button answers, STOP
   components/
     ClinicPage.tsx            the landing page, built from one config
     booking/BookingFlow.tsx   3-step booking card (the only client-side form)
@@ -112,21 +118,24 @@ src/
     clients/                  one file per clinic ([DEMO DATA] presets included)
   lib/
     leads/                    input schema, submit logic, sandbox + Postgres stores
+    messaging/                templates (every message's wording), WhatsApp, Resend, webhook
     db/                       Drizzle schema and connection
     schedule.ts phone.ts money.ts whatsapp.ts theme.ts
 drizzle/                      SQL migrations (npm run db:generate after schema changes)
 scripts/check-copy.mjs        copy guard
 tests/                        node:test suites
 docs/SOPs.md                  human SOPs for every workflow
+docs/whatsapp-templates.md    Meta template, webhook and Resend setup
 ```
 
 ## Notes
 
 - **Speed:** every page is prerendered (`ensureStatic = "navigation"` in the root layout makes
-  the build fail if a page becomes dynamic). There are no stock photos: CSS art until the clinic
-  sends real ones. The font has a size-matched fallback so text doesn't shift while it loads.
+  the build fail if a page becomes dynamic). Demo photos load lazily below the fold. The font has a size-matched fallback so text doesn't shift while it loads.
 - **Privacy:** the booking card asks for explicit consent to be messaged (NDPA 2023 /
   WhatsApp opt-in). Logs never contain names or numbers.
 - **Spam:** a hidden form field and a 2-second minimum fill time quietly drop bot submissions.
+  One device can send five requests an hour; one number gets at most one confirmation every 10
+  minutes and three a day, so the form can't be used to flood someone's WhatsApp.
 - **Sandbox storage** is per server instance and resets on redeploy. Use `DATABASE_URL` for
   any real clinic.

@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoTag } from "@/components/DemoTag";
 import { LazyPhoto } from "@/components/LazyPhoto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackIcon, CheckIcon, WhatsAppIcon } from "@/components/icons";
@@ -11,6 +12,7 @@ import {
   type TimeWindowId,
   type WeeklyHours,
 } from "@/lib/schedule";
+import type { MessagePreview } from "@/lib/leads/submit";
 import { whatsappLink } from "@/lib/whatsapp";
 
 export interface BookingService {
@@ -31,6 +33,8 @@ export interface BookingFlowProps {
   hours: WeeklyHours;
   whatsapp: string;
   replyPromise: string;
+  /** Demo pages label the message preview as demo data. */
+  demo: boolean;
   services: BookingService[];
   voucher?: { serviceId: string; code: string; headline: string };
 }
@@ -71,6 +75,7 @@ export function BookingFlow(props: BookingFlowProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ message: MessagePreview | null; at: string } | null>(null);
 
   const cardRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -124,6 +129,7 @@ export function BookingFlow(props: BookingFlowProps) {
     setDate(null);
     setWindowId(null);
     setReference(null);
+    setSent(null);
     setFormError(null);
     setFieldErrors({});
   }
@@ -198,6 +204,7 @@ export function BookingFlow(props: BookingFlowProps) {
       const data = await response.json().catch(() => null);
       if (response.ok && data?.ok) {
         setReference(data.lead.reference);
+        setSent({ message: data.message ?? null, at: data.lead.receivedAt });
         setStep(3);
         return;
       }
@@ -472,7 +479,20 @@ export function BookingFlow(props: BookingFlowProps) {
             <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-medium outline-none">
               We&apos;ve got your request{name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ""}
             </h2>
-            <p className="mt-2 text-muted">{props.replyPromise}</p>
+            {sent?.message && reference && (
+              <MessageReceipt
+                message={sent.message}
+                reference={reference}
+                clinicName={clinicName}
+                time={new Date(sent.at).toLocaleTimeString(locale === "NG" ? "en-NG" : "en-US", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  timeZone: props.timeZone,
+                })}
+                demo={props.demo}
+              />
+            )}
+            <p className="mt-4 text-muted">{props.replyPromise}</p>
             {channel === "whatsapp" && (
               <a
                 href={whatsappLink(props.whatsapp, confirmMessage)}
@@ -492,6 +512,82 @@ export function BookingFlow(props: BookingFlowProps) {
         )}
       </div>
     </section>
+  );
+}
+
+function seconds(value: number): string {
+  return value < 10 ? value.toFixed(1) : String(Math.round(value));
+}
+
+/** What the patient was just sent, drawn as it looks in their WhatsApp. */
+function MessageReceipt({
+  message,
+  reference,
+  clinicName,
+  time,
+  demo,
+}: {
+  message: MessagePreview;
+  reference: string;
+  clinicName: string;
+  time: string;
+  demo: boolean;
+}) {
+  if (message.status === "skipped" || message.status === "failed") {
+    const text =
+      message.status === "failed"
+        ? "Your WhatsApp confirmation didn't go out. The front desk has your request and will message you"
+        : message.reason === "opted out"
+          ? "You asked us to stop WhatsApp messages, so we didn't send a confirmation. Your request is saved"
+          : "We sent your WhatsApp confirmation a moment ago, so we didn't send it again";
+    return <p className="mt-3 text-muted">{text}</p>;
+  }
+
+  const status =
+    message.status === "sent" && message.seconds !== null
+      ? `Sent to your WhatsApp in ${seconds(message.seconds)} seconds`
+      : message.status === "sending"
+        ? "Sending to your WhatsApp now"
+        : "Preview of the WhatsApp confirmation. Nothing was sent in the demo";
+  const [before, after] = message.preview.split(reference);
+
+  return (
+    <figure className="ink-in mt-5">
+      <figcaption className="flex items-center gap-2 text-sm text-muted">
+        {message.status === "sent" ? <CheckIcon className="size-4 shrink-0 text-fg" /> : <WhatsAppIcon className="size-4 shrink-0" />}
+        <span>
+          {status}
+          {message.status === "sandbox" && <DemoTag show={demo} />}
+        </span>
+      </figcaption>
+      <div role="group" className="mt-3 rounded-2xl bg-[#EFEAE2] p-3" aria-label={`WhatsApp message from ${clinicName}`}>
+        <div className="max-w-[92%] rounded-lg rounded-tl-none bg-white text-[0.9375rem] leading-snug text-[#111B21] shadow-[0_1px_1px_rgb(0_0_0/0.08)]">
+          <p className="px-3 pt-2 text-xs font-medium text-[#54656F]">{clinicName}</p>
+          <p className="px-3 pt-1 whitespace-pre-line">
+            {after === undefined ? (
+              message.preview
+            ) : (
+              <>
+                {before}
+                <mark className="rounded bg-accent px-1 font-medium whitespace-nowrap text-accent-ink">{reference}</mark>
+                {after}
+              </>
+            )}
+          </p>
+          <p className="px-3 pt-1 pb-2 text-right text-[0.6875rem] text-[#667781] tabular-nums">{time}</p>
+          <ul aria-label="Reply buttons in the message" className="border-t border-black/10">
+            {message.buttons.map((label) => (
+              <li
+                key={label}
+                className="border-b border-black/10 py-2 text-center text-sm font-medium text-[#00719F] last:border-b-0"
+              >
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </figure>
   );
 }
 

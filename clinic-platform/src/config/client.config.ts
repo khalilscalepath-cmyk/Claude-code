@@ -88,6 +88,8 @@ export const clientConfigSchema = z
       /** WhatsApp number in international format. Often the same as `phone`. */
       whatsapp: z.string().regex(/^\+\d{8,15}$/),
       email: z.email().optional(),
+      /** Where new-booking alerts go. Falls back to CLINIC_ALERT_EMAIL. */
+      alertEmail: z.email().optional(),
       mapsUrl: z.url(),
       googleReviewUrl: z.url(),
       /** Current Google rating and count, shown as social proof. */

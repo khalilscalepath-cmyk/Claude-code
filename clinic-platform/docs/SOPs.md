@@ -68,25 +68,47 @@ turns many more enquiries into visits than a reply the next day.
 
 **Trigger:** any new lead from SOP 1.
 
-**Owner:** front desk. Outside opening hours, the reply goes out first thing next morning (in
-Milestone 2 the confirmation goes out instantly, 24/7).
+**Owner:** front desk. The first confirmation now goes out by itself within seconds, 24/7
+(Milestone 2). The front desk still owns everything after it: offering exact times, booking
+the slot and chasing quiet leads.
 
-**Target:** first reply in under 5 minutes during opening hours. Log the time.
+**Target:** first reply (the instant confirmation) in seconds; a front-desk reply with exact
+times within 5 minutes during opening hours. Both times are logged.
 
-**Steps**
+**What now happens on its own (check it, don't redo it)**
 
-1. Send the confirmation message (template A) on WhatsApp.
-2. Offer two exact times inside the window they picked (e.g. 9:30am or 11am).
-3. When they choose, put it in the appointment book and send template B. Label `Confirmed`.
-4. Add the HMO/payment question only if they ask, using the FAQ answers on the website.
-5. If no reply after 2 hours, send template C once. If still nothing after 24 hours, send
+- The patient gets WhatsApp message A1 straight after booking, with three buttons:
+  **Prices**, **Location** and **Change time**. Tapping a button sends back the matching answer
+  from the clinic's details. Nothing else is answered on its own: any typed question waits for
+  the front desk.
+- The front desk gets a new-booking email with the patient's details, the reference and a
+  one-tap link to reply on WhatsApp. If the email says the confirmation **didn't go out**,
+  send template A by hand straight away.
+- A patient who replies **STOP** is never messaged again. The page and the email both say so.
+- Response times are logged for every booking: when the request arrived, when the
+  confirmation was sent, and the seconds in between.
+
+**Steps (front desk)**
+
+1. When the new-booking email arrives, open the WhatsApp chat (the link in the email).
+2. If the confirmation didn't go out, send template A first.
+3. Offer two exact times inside the window they picked (e.g. 9:30am or 11am).
+4. When they choose, put it in the appointment book and send template B. Label `Confirmed`.
+5. Answer typed questions yourself (HMO, payment), using the FAQ answers on the website.
+6. If no reply after 2 hours, send template C once. If still nothing after 24 hours, send
    template D once, then stop and mark the lead `lost` (it moves to recall in SOP 3).
-6. Log in the response-time sheet: lead time, first reply time, seconds between, who replied.
+7. Never message anyone who replied STOP.
 
 **Templates**
 
-> **A. Confirmation (first reply)**
-> Hi {first_name}, thanks for booking with {clinic_name}! We have your request for
+> **A1. Instant confirmation (sent on its own, exact text approved by Meta)**
+> Hi {first_name}, {clinic_name} has your booking request for {treatment} on {day and time}.
+> We'll message you here to confirm the exact time. Your reference is {reference}.
+> Reply STOP to opt out.
+> Buttons: Prices · Location · Change time
+
+> **A. Confirmation by hand (only if A1 didn't go out)**
+> Hi {first_name}, thanks for booking with {clinic_name}. We have your request for
 > {treatment} on {day}, {window}. Which time suits you best: {time_1} or {time_2}?
 > Your reference is {reference}.
 
@@ -101,8 +123,9 @@ Milestone 2 the confirmation goes out instantly, 24/7).
 > Hi {first_name}, we'd still love to see you for {treatment}. Reply with a day that suits
 > and we'll sort the rest.
 
-**What to log (response-time sheet):** reference, lead received at, first reply at,
-seconds to reply, replied by, outcome (booked / lost).
+**What gets logged:** the request time, the confirmation time and the seconds between are
+recorded for every booking (shown in the agency hub from Milestone 3). The front desk logs
+who offered the exact times and the outcome (booked / lost).
 
 **Done when:** the lead is `Confirmed` with a time in the book, or marked `lost` after template D.
 
