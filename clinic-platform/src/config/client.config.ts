@@ -37,6 +37,12 @@ const openingHours = z
 export const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
+/** A photo stored in this site's /public folder. */
+const localPhoto = z.object({
+  src: z.string().startsWith("/", 'Put photos in /public and write the path like "/clients/bright-smile/hero.webp"'),
+  alt: z.string().min(3),
+});
+
 const serviceSchema = z.object({
   /** Stable id used in bookings and reports, e.g. "scale-polish". Never rename once live. */
   id: z.string().regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes"),
@@ -48,6 +54,8 @@ const serviceSchema = z.object({
   durationMinutes: z.number().int().positive(),
   /** One short line a patient understands, no jargon. */
   description: z.string().max(140).optional(),
+  /** Optional photo for this treatment's card (portrait, about 4:5). The clinic's own photo only. */
+  image: localPhoto.optional(),
 });
 
 export const clientConfigSchema = z
@@ -88,33 +96,41 @@ export const clientConfigSchema = z
        * Optional photo for the top of the page, in /public (e.g. "/clients/bright-smile/hero.jpg").
        * Use the clinic's own photo only, never stock. Without one, a dark gradient is shown.
        */
-      heroImage: z.object({ src: z.string().startsWith("/"), alt: z.string().min(3) }).optional(),
+      heroImage: localPhoto.optional(),
       /** Who patients contact about their data (NDPA 2023 / privacy questions). */
       privacyContact: z.string().min(3),
     }),
 
     /**
-     * Dark theme. Every text colour is checked against the surfaces it sits on
-     * (WCAG AA 4.5:1), so a clinic's colours can't make the page hard to read.
+     * Boutique look: a dark frame (headline, footer, booking bar) around warm light
+     * cards, with one highlight colour for pills and main buttons. Every text colour is
+     * checked against what it sits on (WCAG AA 4.5:1), so a clinic's colours can't make
+     * the page hard to read.
      */
     theme: z.object({
-      /** Page background, near-black (#08080A to #141418). */
-      background: hexColor,
-      /** Cards: booking card, price list, FAQs. */
+      /** Dark frame behind the headline, footer and bottom bar. */
+      frame: hexColor,
+      /** Text on the frame. */
+      frameText: hexColor,
+      /** Secondary text on the frame. */
+      frameMuted: hexColor,
+      /** Page background: warm cream. */
+      canvas: hexColor,
+      /** Cards: booking card, treatments, FAQs. */
       card: hexColor,
-      /** Buttons and fields sitting on a card. */
+      /** Buttons and chips sitting on a card. */
       raised: hexColor,
       /** Hairline borders and dividers (decorative). */
       line: hexColor,
-      /** Main text. */
+      /** Main text on light surfaces. */
       text: hexColor,
-      /** Secondary text: durations, labels, notes. */
+      /** Secondary text on light surfaces. */
       muted: hexColor,
-      /** Primary actions and active pills, e.g. lime or amber-gold. */
+      /** Highlight for pills and main buttons, e.g. yellow-lime. */
       accent: hexColor,
-      /** Text on accent buttons. */
+      /** Text on the highlight colour. */
       accentInk: hexColor,
-      /** The clinic's own colour, used for the glow behind the headline. */
+      /** The clinic's own colour: icons, and the glow in the frame. */
       brand: hexColor,
     }),
 
@@ -123,6 +139,8 @@ export const clientConfigSchema = z
       subheadline: z.string().min(5).max(160),
       /** What happens after booking, e.g. "We confirm on WhatsApp within 5 minutes during opening hours." */
       replyPromise: z.string().min(5).max(120),
+      /** Short form for the quick-info strip, e.g. "5 min". */
+      replyTime: z.string().min(1).max(12).optional(),
       metaDescription: z.string().min(20).max(170),
     }),
 
@@ -171,34 +189,41 @@ export const clientConfigSchema = z
     }
     const t = c.theme;
     const { glow, field } = derivedColors(t);
+    const surfaces: Record<string, string> = {
+      frame: t.frame,
+      canvas: t.canvas,
+      card: t.card,
+      raised: t.raised,
+      accent: t.accent,
+      glow,
+    };
     const checks: [string, string, string, number][] = [
-      ["text", t.text, "background", 4.5],
+      ["text", t.text, "canvas", 4.5],
       ["text", t.text, "card", 4.5],
       ["text", t.text, "raised", 4.5],
-      ["muted", t.muted, "background", 4.5],
+      ["muted", t.muted, "canvas", 4.5],
       ["muted", t.muted, "card", 4.5],
       ["muted", t.muted, "raised", 4.5],
-      ["accent", t.accent, "background", 4.5],
-      ["accent", t.accent, "card", 4.5],
+      ["frameText", t.frameText, "frame", 4.5],
+      ["frameText", t.frameText, "glow", 4.5],
+      ["frameMuted", t.frameMuted, "frame", 4.5],
+      ["frameMuted", t.frameMuted, "glow", 4.5],
+      ["accent", t.accent, "frame", 4.5],
       ["accentInk", t.accentInk, "accent", 4.5],
-      ["text", t.text, "brand", 4.5],
+      ["brand", t.brand, "card", 3],
     ];
-    const surfaces: Record<string, string> = { background: t.background, card: t.card, raised: t.raised, accent: t.accent, brand: t.brand };
     for (const [fg, fgHex, bg, min] of checks) {
       const ratio = contrastRatio(fgHex, surfaces[bg]);
       if (ratio < min) {
         ctx.addIssue({
           code: "custom",
           path: ["theme", fg],
-          message: `theme.${fg} on theme.${bg} has contrast ${ratio.toFixed(2)}:1; it needs at least ${min}:1 to be readable`,
+          message: `theme.${fg} on ${bg === "glow" ? "the headline glow" : `theme.${bg}`} has contrast ${ratio.toFixed(2)}:1; it needs at least ${min}:1 to be readable`,
         });
       }
     }
-    if (contrastRatio(t.muted, glow) < 4.5) {
-      ctx.addIssue({ code: "custom", path: ["theme", "brand"], message: "theme.brand is too light: secondary text over the headline glow drops below 4.5:1" });
-    }
     if (contrastRatio(field, t.card) < 3) {
-      ctx.addIssue({ code: "custom", path: ["theme", "muted"], message: "Form field borders need 3:1 against the card; make theme.muted lighter" });
+      ctx.addIssue({ code: "custom", path: ["theme", "muted"], message: "Form field borders need 3:1 against the card; make theme.muted darker" });
     }
     if (Object.values(c.hours).every((h) => h === null)) {
       ctx.addIssue({ code: "custom", path: ["hours"], message: "Clinic must open at least one day" });

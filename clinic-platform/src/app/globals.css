@@ -2,6 +2,9 @@
 
 /* Clinic colours come from the client config as CSS variables (see src/lib/theme.ts). */
 @theme inline {
+  --color-frame: var(--frame);
+  --color-frame-fg: var(--frame-fg);
+  --color-frame-muted: var(--frame-muted);
   --color-canvas: var(--canvas);
   --color-card: var(--card);
   --color-raised: var(--raised);
@@ -13,7 +16,7 @@
   --color-brand: var(--brand);
   --color-glow: var(--glow);
   --color-field: var(--field);
-  --color-danger: #ffb4ab;
+  --color-danger: #b42318;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -29,24 +32,27 @@
 }
 
 :root {
-  color-scheme: dark;
-  --canvas: #08080a;
-  --card: #141418;
-  --raised: #1c1c22;
-  --line: #2a2a32;
-  --fg: #f5f5f4;
-  --muted: #a6a6b0;
-  --accent: #d4f53c;
-  --accent-ink: #0b0b0c;
-  --brand: #0f5c50;
-  --glow: #113c37;
-  --field: #6c6c73;
+  color-scheme: light;
+  --frame: #0f1412;
+  --frame-fg: #f4f1ea;
+  --frame-muted: #a9b3ad;
+  --canvas: #eeebe3;
+  --card: #fffdf8;
+  --raised: #f3f0e8;
+  --line: #e2ddd2;
+  --fg: #1a1c1a;
+  --muted: #5f655f;
+  --accent: #d7f04a;
+  --accent-ink: #1a1c1a;
+  --brand: #1f6b5c;
+  --glow: #174037;
+  --field: #8b8f8a;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 1rem;
-  background: #08080a;
+  background: #eeebe3;
 }
 
 body {
@@ -59,31 +65,33 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--fg);
   outline-offset: 2px;
 }
 
-/* The headline panel: the clinic's colour glowing out of the dark, in place of a photo. */
-.hero-surface {
+/* The dark frame at the top: the clinic's colour glowing out of the dark, in place of a photo. */
+.frame-surface {
   background:
-    radial-gradient(120% 85% at 100% 0%, var(--glow) 0%, transparent 62%),
-    radial-gradient(70% 60% at 0% 100%, color-mix(in oklab, var(--glow) 45%, transparent) 0%, transparent 70%),
-    var(--card);
+    radial-gradient(110% 80% at 100% 0%, var(--glow) 0%, transparent 60%),
+    radial-gradient(70% 70% at 0% 100%, color-mix(in oklab, var(--glow) 50%, transparent) 0%, transparent 70%),
+    var(--frame);
+}
+/* Focus rings on the dark frame need a light colour. */
+.frame-surface :focus-visible,
+.on-frame:focus-visible,
+.on-frame :focus-visible {
+  outline-color: var(--accent);
 }
 
-/* Shade over a clinic's own hero photo so white text stays readable. */
+/* Shade over a clinic's own photo in the frame so light text stays readable. */
 .hero-shade {
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.15) 0%, rgb(0 0 0 / 0.55) 45%, var(--card) 100%);
-}
-
-@keyframes ink-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-}
-.ink-in {
-  animation: ink-in 220ms ease-out both;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--frame) 55%, transparent) 0%,
+    color-mix(in oklab, var(--frame) 25%, transparent) 30%,
+    color-mix(in oklab, var(--frame) 80%, transparent) 62%,
+    var(--frame) 100%
+  );
 }
 
 details > summary {

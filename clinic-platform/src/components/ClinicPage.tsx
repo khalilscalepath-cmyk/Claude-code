@@ -2,13 +2,20 @@ import Image from "next/image";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { DemoBar, type DemoLink } from "@/components/DemoBar";
 import { DemoTag } from "@/components/DemoTag";
-import { PhoneIcon, PinIcon, StarIcon, WhatsAppIcon } from "@/components/icons";
+import {
+  CalendarIcon,
+  ClockIcon,
+  PhoneIcon,
+  PinIcon,
+  StarIcon,
+  WhatsAppIcon,
+} from "@/components/icons";
 import { OfferCard } from "@/components/OfferCard";
 import { StickyBookBar } from "@/components/StickyBookBar";
 import type { ClientConfig } from "@/config/client.config";
-import { priceLabel } from "@/lib/money";
+import { formatMoney, priceLabel } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
-import { formatClock, toMinutes, type Weekday } from "@/lib/schedule";
+import { formatClock, openDaysSummary, toMinutes, type Weekday } from "@/lib/schedule";
 import { themeStyle } from "@/lib/theme";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
 
@@ -52,100 +59,174 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
   const isDemo = client.mode === "demo";
   const whatsappHref = whatsappLink(clinic.whatsapp, `Hi ${clinic.name}, I'd like to book a visit.`);
 
-  return (
-    <div style={themeStyle(client.theme)} className="min-h-dvh bg-canvas pb-28 text-fg lg:pb-0">
-      {isDemo && <DemoBar links={demoLinks} />}
+  // Quick facts under the headline: rating, reply time, opening days.
+  const quickInfo: { icon: React.ReactNode; value: string; label: string }[] = [];
+  if (clinic.googleRating && clinic.googleReviewCount) {
+    quickInfo.push({
+      icon: <StarIcon className="size-4" />,
+      value: clinic.googleRating.toFixed(1),
+      label: `${clinic.googleReviewCount} reviews`,
+    });
+  }
+  if (copy.replyTime) {
+    quickInfo.push({
+      icon: <ClockIcon />,
+      value: copy.replyTime,
+      label: client.primaryChannel === "whatsapp" ? "WhatsApp reply" : "Text reply",
+    });
+  }
+  quickInfo.push({ icon: <CalendarIcon />, value: openDaysSummary(client.hours), label: "Open days" });
 
-      {/* Clinic header */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:py-5">
-        <div className="flex min-w-0 items-center gap-3">
-          {clinic.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={clinic.logo.src} alt={clinic.logo.alt} className="h-11 w-auto" />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[0.9375rem] font-extrabold tracking-tight text-accent-ink"
-            >
-              {initials(clinic.name)}
-            </span>
-          )}
-          <div className="min-w-0 leading-tight">
-            <p className="truncate font-bold">{clinic.name}</p>
-            <p className="truncate text-sm text-muted">{clinic.area}</p>
+  const lowest = Math.min(...client.services.map((s) => s.price).filter((p) => p > 0));
+  const barOffer = voucher
+    ? { title: voucher.headline, detail: voucher.detail }
+    : { title: `From ${formatMoney(lowest, client.currency)}`, detail: "Book in under a minute" };
+
+  return (
+    <div style={themeStyle(client.theme)} className="min-h-dvh bg-canvas text-fg">
+      {/* Dark frame: header, headline and quick facts */}
+      <div className="frame-surface relative isolate overflow-hidden rounded-b-[2rem] text-frame-fg">
+        {clinic.heroImage && (
+          <>
+            <Image
+              src={clinic.heroImage.src}
+              alt={clinic.heroImage.alt}
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="100vw"
+              className="-z-10 object-cover"
+            />
+            <div aria-hidden="true" className="hero-shade absolute inset-0 -z-10" />
+          </>
+        )}
+
+        {isDemo && <DemoBar links={demoLinks} />}
+
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:py-5">
+          <div className="flex min-w-0 items-center gap-3">
+            {clinic.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={clinic.logo.src} alt={clinic.logo.alt} className="h-11 w-auto" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[0.9375rem] font-extrabold tracking-tight text-accent-ink"
+              >
+                {initials(clinic.name)}
+              </span>
+            )}
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-bold">{clinic.name}</p>
+              <p className="truncate text-sm text-frame-muted">{clinic.area}</p>
+            </div>
+          </div>
+          <a
+            href={client.primaryChannel === "whatsapp" ? whatsappHref : telLink(clinic.phone)}
+            aria-label={
+              client.primaryChannel === "whatsapp" ? `Chat with ${clinic.name} on WhatsApp` : `Call ${clinic.name}`
+            }
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/10"
+          >
+            {client.primaryChannel === "whatsapp" ? <WhatsAppIcon /> : <PhoneIcon />}
+          </a>
+        </header>
+
+        <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10 lg:pb-24">
+          <div>
+            <h1 className="text-[2.375rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem]">
+              {copy.headline}
+            </h1>
+            <p className="mt-3 max-w-[44ch] leading-relaxed text-frame-muted sm:mt-4 sm:text-lg">{copy.subheadline}</p>
+
+            <dl className="mt-6 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.05] py-3 sm:max-w-lg">
+              {quickInfo.map((item) => (
+                <div key={item.label} className="flex flex-col items-center px-2 text-center">
+                  <dt className="order-2 mt-0.5 text-xs text-frame-muted">{item.label}</dt>
+                  <dd className="order-1 flex items-center gap-1.5 font-extrabold">
+                    <span className="text-accent">{item.icon}</span>
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {isDemo && (
+              <p className="mt-2">
+                <DemoTag show tone="frame" />
+              </p>
+            )}
           </div>
         </div>
-        {client.primaryChannel === "whatsapp" ? (
-          <a
-            href={whatsappHref}
-            aria-label={`Chat with ${clinic.name} on WhatsApp`}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-fg hover:border-field"
-          >
-            <WhatsAppIcon />
-          </a>
-        ) : (
-          <a
-            href={telLink(clinic.phone)}
-            aria-label={`Call ${clinic.name}`}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-fg hover:border-field"
-          >
-            <PhoneIcon />
-          </a>
-        )}
-      </header>
+      </div>
 
-      <main className="mx-auto max-w-6xl px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10">
-        {/* Headline panel and offer */}
+      <main className="mx-auto max-w-6xl px-4 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10 lg:pb-0">
         <div className="lg:col-start-1">
-          <section
-            aria-label={clinic.name}
-            className={`relative overflow-hidden rounded-[1.75rem] border border-line ${clinic.heroImage ? "bg-card" : "hero-surface"}`}
-          >
-            {clinic.heroImage && (
-              <>
-                <Image
-                  src={clinic.heroImage.src}
-                  alt={clinic.heroImage.alt}
-                  fill
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(min-width: 1024px) 60vw, 100vw"
-                  className="object-cover"
-                />
-                <div aria-hidden="true" className="hero-shade absolute inset-0" />
-              </>
-            )}
-            <div className={`relative px-5 pb-6 sm:px-8 sm:pb-9 ${clinic.heroImage ? "pt-40 sm:pt-56" : "pt-6 sm:pt-10"}`}>
-              {clinic.googleRating && clinic.googleReviewCount ? (
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas/70 px-3 py-1">
-                    <StarIcon className="size-4 text-accent" />
-                    <strong>{clinic.googleRating.toFixed(1)}</strong>
-                    <span className={clinic.heroImage ? "text-fg" : "text-muted"}>
-                      {clinic.googleReviewCount} Google reviews
-                    </span>
-                  </span>
-                  <DemoTag show={isDemo} />
-                </p>
-              ) : null}
-              <h1 className="mt-5 text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.6rem]">
-                {copy.headline}
-              </h1>
-              <p className={`mt-3 max-w-[44ch] leading-relaxed sm:mt-4 sm:text-lg ${clinic.heroImage ? "text-fg" : "text-muted"}`}>
-                {copy.subheadline}
-              </p>
-            </div>
-          </section>
-
+          {/* The offer overlaps the frame, like a ticket pulled out of it */}
           {voucher && (
-            <div className="mt-3">
+            <div className="relative -mt-10">
               <OfferCard voucher={voucher} />
             </div>
           )}
+
+          {/* Treatments: swipeable cards on phones, a grid on desktop */}
+          <section aria-labelledby="prices" className={voucher ? "mt-10" : "mt-8"}>
+            <div className="flex items-end justify-between gap-4">
+              <SectionHeading id="prices">Treatments and prices</SectionHeading>
+              <p className="shrink-0 pb-1 text-sm text-muted lg:hidden">Swipe to see all</p>
+            </div>
+            <ul className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0 xl:grid-cols-3 [&::-webkit-scrollbar]:hidden">
+              {client.services.map((s) => (
+                <li key={s.id} className="flex w-[15rem] shrink-0 snap-start lg:w-auto">
+                  <a
+                    href={`#book:${s.id}`}
+                    className="group flex w-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-card transition-shadow hover:shadow-[0_14px_30px_-18px_rgb(0_0_0/0.35)]"
+                  >
+                    {s.image && (
+                      <span className="relative block h-36 overflow-hidden">
+                        <Image
+                          src={s.image.src}
+                          alt=""
+                          fill
+                          sizes="(min-width: 1280px) 220px, (min-width: 1024px) 320px, 240px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                        />
+                      </span>
+                    )}
+                    <span className="flex flex-1 flex-col p-4">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold text-muted">
+                          {durationLabel(s.durationMinutes)}
+                        </span>
+                        {voucher?.serviceId === s.id && (
+                          <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">
+                            {voucher.headline}
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-3 text-lg leading-tight font-extrabold">{s.name}</span>
+                      {s.description && (
+                        <span className="mt-1.5 line-clamp-3 text-sm leading-snug text-muted">{s.description}</span>
+                      )}
+                      <span className="mt-auto flex items-center justify-between gap-2 pt-4">
+                        <span className="font-extrabold tabular-nums">{priceLabel(s, client.currency)}</span>
+                        <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-accent-ink transition-transform group-active:scale-95">
+                          Book
+                        </span>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-muted">
+              You&apos;ll always know the full price before treatment starts.
+              <DemoTag show={isDemo} />
+            </p>
+          </section>
         </div>
 
-        {/* Booking card: right column on desktop, straight after the offer on phones */}
-        <div className="mt-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        {/* Booking card: pulled up into the frame on desktop, after the treatments on phones */}
+        <div className="mt-10 lg:relative lg:z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-[22rem]">
           <div className="lg:sticky lg:top-6">
             <BookingFlow
               clientId={client.id}
@@ -162,66 +243,37 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                 name: s.name,
                 priceLabel: priceLabel(s, client.currency),
                 duration: durationLabel(s.durationMinutes),
+                image: s.image?.src,
               }))}
             />
           </div>
         </div>
 
         <div className="lg:col-start-1">
-          {/* Price list */}
-          <section aria-labelledby="prices" className="mt-12 lg:mt-10">
-            <SectionHeading id="prices">Treatments and prices</SectionHeading>
-            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
-              {client.services.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#book:${s.id}`}
-                    className="group flex items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-raised"
-                  >
-                    <span className="min-w-0">
-                      <span className="font-bold">{s.name}</span>
-                      {s.description && (
-                        <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">{s.description}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-bold tabular-nums">{priceLabel(s, client.currency)}</span>
-                      <span className="block text-sm text-muted">{durationLabel(s.durationMinutes)}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-sm text-muted">
-              You&apos;ll always know the full price before treatment starts.
-              <DemoTag show={isDemo} />
-            </p>
-          </section>
-
           {/* Visit */}
           <section aria-labelledby="visit" className="mt-12">
             <SectionHeading id="visit">Visit us</SectionHeading>
             <div className="mt-4 grid gap-6 rounded-[1.5rem] border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
               <div className="space-y-3.5">
                 <p className="flex gap-3">
-                  <PinIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+                  <PinIcon className="mt-0.5 size-5 shrink-0 text-brand" />
                   <span>
                     {clinic.address}
                     <DemoTag show={isDemo} />
-                    <a href={clinic.mapsUrl} className="mt-1 block font-bold text-accent underline-offset-4 hover:underline">
+                    <a href={clinic.mapsUrl} className="mt-1 block font-bold underline underline-offset-4 hover:no-underline">
                       Get directions
                     </a>
                   </span>
                 </p>
                 <p className="flex gap-3">
-                  <PhoneIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+                  <PhoneIcon className="mt-0.5 size-5 shrink-0 text-brand" />
                   <a href={telLink(clinic.phone)} className="font-bold underline-offset-4 hover:underline">
                     {formatPhone(clinic.phone)}
                   </a>
                 </p>
                 {client.primaryChannel === "whatsapp" && (
                   <p className="flex gap-3">
-                    <WhatsAppIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+                    <WhatsAppIcon className="mt-0.5 size-5 shrink-0 text-brand" />
                     <a href={whatsappHref} className="font-bold underline-offset-4 hover:underline">
                       Chat on WhatsApp
                     </a>
@@ -251,7 +303,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
           {/* FAQ */}
           {client.faqs.length > 0 && (
-            <section aria-labelledby="faq" className="mt-12">
+            <section aria-labelledby="faq" className="mt-12 lg:mb-16">
               <SectionHeading id="faq">Questions</SectionHeading>
               <div className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
                 {client.faqs.map((f) => (
@@ -260,7 +312,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                       {f.q}
                       <span
                         aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xl leading-none font-normal text-accent transition-transform group-open:rotate-45"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xl leading-none font-normal text-accent-ink transition-transform group-open:rotate-45"
                       >
                         +
                       </span>
@@ -274,13 +326,14 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
         </div>
       </main>
 
-      <footer className="mt-16 border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-8 text-[0.9375rem] text-muted">
+      {/* Dark frame again at the bottom */}
+      <footer className="frame-surface mt-12 rounded-t-[2rem] pb-24 text-frame-fg lg:pb-0">
+        <div className="mx-auto max-w-6xl px-4 py-10 text-[0.9375rem]">
           <details id="privacy" className="max-w-[65ch]">
-            <summary className="cursor-pointer font-bold text-fg underline-offset-4 hover:underline">
+            <summary className="on-frame cursor-pointer font-bold underline-offset-4 hover:underline">
               How we use your details
             </summary>
-            <div className="mt-2 space-y-2">
+            <div className="mt-2 space-y-2 text-frame-muted">
               <p>
                 We use your name, phone number and booking choices only to arrange your appointment and send
                 messages about it. We don&apos;t sell or share your details.
@@ -291,14 +344,14 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
               </p>
             </div>
           </details>
-          <p className="mt-6">
+          <p className="mt-6 text-frame-muted">
             © {clinic.name}, {clinic.address}
-            <DemoTag show={isDemo} />
+            <DemoTag show={isDemo} tone="frame" />
           </p>
         </div>
       </footer>
 
-      <StickyBookBar whatsappHref={whatsappHref} whatsappLabel={`Chat with ${clinic.name} on WhatsApp`} />
+      <StickyBookBar offerTitle={barOffer.title} offerDetail={barOffer.detail} />
     </div>
   );
 }

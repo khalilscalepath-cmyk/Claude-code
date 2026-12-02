@@ -10,12 +10,12 @@ export interface DemoLink {
 export function DemoBar({ links }: { links: DemoLink[] }) {
   return (
     <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3">
-      <p className="rounded-full border border-line px-3 py-1 text-xs font-bold text-muted">
+      <p className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-frame-muted">
         [DEMO DATA]
         <span className="hidden font-normal min-[420px]:inline"> Sample clinic</span>
         <span className="hidden font-normal md:inline">. Names, prices and numbers are placeholders.</span>
       </p>
-      <nav aria-label="Switch demo clinic" className="flex shrink-0 rounded-full border border-line bg-card p-1">
+      <nav aria-label="Switch demo clinic" className="flex shrink-0 rounded-full border border-white/10 bg-white/[0.06] p-1">
         {links.map((link) => (
           <Link
             key={link.href}
@@ -24,7 +24,7 @@ export function DemoBar({ links }: { links: DemoLink[] }) {
             className={
               link.active
                 ? "rounded-full bg-accent px-3.5 py-1.5 text-sm font-bold text-accent-ink"
-                : "rounded-full px-3.5 py-1.5 text-sm text-muted hover:text-fg"
+                : "rounded-full px-3.5 py-1.5 text-sm text-frame-muted hover:text-frame-fg"
             }
           >
             {link.label}

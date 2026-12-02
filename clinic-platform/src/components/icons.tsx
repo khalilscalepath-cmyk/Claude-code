@@ -48,3 +48,21 @@ export function CheckIcon({ className = "size-5" }: IconProps) {
     </svg>
   );
 }
+
+export function ClockIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="5.5" width="16" height="14" rx="3" />
+      <path d="M4 10h16M9 3.5v4M15 3.5v4" />
+    </svg>
+  );
+}

@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WhatsAppIcon } from "@/components/icons";
 
 /**
- * The bottom action bar on phones: "Book a visit" is always one tap away.
- * It steps aside while the booking card fills the middle of the screen, so it
- * never covers the card's own buttons or the keyboard.
+ * The bottom booking bar on phones: the offer on the left, "Book a visit" on the right.
+ * It steps aside while the booking card fills the middle of the screen, so it never
+ * covers the card's own buttons or the keyboard.
  */
-export function StickyBookBar({ whatsappHref, whatsappLabel }: { whatsappHref: string; whatsappLabel: string }) {
+export function StickyBookBar({ offerTitle, offerDetail }: { offerTitle: string; offerDetail: string }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -19,8 +18,7 @@ export function StickyBookBar({ whatsappHref, whatsappLabel }: { whatsappHref: s
       frame = 0;
       const rect = card.getBoundingClientRect();
       const vh = window.innerHeight;
-      const cardInMiddle = rect.top < vh * 0.6 && rect.bottom > vh * 0.4;
-      setVisible(!cardInMiddle);
+      setVisible(!(rect.top < vh * 0.6 && rect.bottom > vh * 0.4));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -37,24 +35,20 @@ export function StickyBookBar({ whatsappHref, whatsappLabel }: { whatsappHref: s
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas via-canvas/85 to-transparent px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-200 lg:hidden ${
-        visible ? "translate-y-0" : "pointer-events-none translate-y-full"
+      className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-200 lg:hidden ${
+        visible ? "translate-y-0" : "pointer-events-none translate-y-[130%]"
       }`}
       aria-hidden={!visible}
     >
-      <div className="mx-auto flex max-w-xl items-center gap-2 rounded-full border border-line bg-raised p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.8)]">
-        <a
-          href={whatsappHref}
-          tabIndex={visible ? 0 : -1}
-          aria-label={whatsappLabel}
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-card text-fg"
-        >
-          <WhatsAppIcon className="size-6" />
-        </a>
+      <div className="frame-surface mx-auto flex max-w-xl items-center gap-3 rounded-full p-1.5 pl-5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.6)]">
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate font-extrabold text-accent">{offerTitle}</p>
+          <p className="truncate text-xs text-frame-muted">{offerDetail}</p>
+        </div>
         <a
           href="#book"
           tabIndex={visible ? 0 : -1}
-          className="flex h-12 flex-1 items-center justify-center rounded-full bg-accent text-lg font-bold text-accent-ink"
+          className="on-frame flex h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-lg font-bold text-accent-ink"
         >
           Book a visit
         </a>

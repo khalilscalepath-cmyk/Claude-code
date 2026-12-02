@@ -31,15 +31,18 @@ export const demoDental = {
   },
 
   theme: {
-    background: "#08080A",
-    card: "#141418",
-    raised: "#1C1C22",
-    line: "#2A2A32",
-    text: "#F5F5F4",
-    muted: "#A6A6B0",
-    accent: "#D4F53C", // lime
-    accentInk: "#0B0B0C",
-    brand: "#0F5C50", // pine green
+    frame: "#0F1412", // green-black
+    frameText: "#F4F1EA",
+    frameMuted: "#A9B3AD",
+    canvas: "#EEEBE3", // warm cream
+    card: "#FFFDF8",
+    raised: "#F3F0E8",
+    line: "#E2DDD2",
+    text: "#1A1C1A",
+    muted: "#5F655F",
+    accent: "#D7F04A", // yellow-lime
+    accentInk: "#1A1C1A",
+    brand: "#1F6B5C", // pine green
   },
 
   copy: {
@@ -47,6 +50,7 @@ export const demoDental = {
     subheadline:
       "Choose a treatment and a time that suits you. We'll confirm on WhatsApp, so there's no phone queue.",
     replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours.",
+    replyTime: "5 min",
     metaDescription:
       "Book a check-up, cleaning, whitening or emergency visit in Wuse II, Abuja. Pick a time online and get confirmed on WhatsApp.",
   },

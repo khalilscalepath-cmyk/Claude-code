@@ -155,3 +155,25 @@ export function formatDate(isoDate: string, locale: "NG" | "US"): string {
     timeZone: "UTC",
   }).format(utcDate(isoDate));
 }
+
+const SHORT_DAY: Record<Weekday, string> = {
+  mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
+};
+const MON_FIRST: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+/** "Mon–Sat", "Tue–Sun", "Mon–Fri, Sun": the days a clinic opens, for the quick-info strip. */
+export function openDaysSummary(hours: WeeklyHours): string {
+  const runs: Weekday[][] = [];
+  for (const day of MON_FIRST) {
+    if (!hours[day]) continue;
+    const last = runs.at(-1);
+    const prev = last?.at(-1);
+    if (last && prev && MON_FIRST.indexOf(prev) === MON_FIRST.indexOf(day) - 1) last.push(day);
+    else runs.push([day]);
+  }
+  if (runs.length === 0) return "Closed";
+  if (runs.length === 1 && runs[0].length === 7) return "Every day";
+  return runs
+    .map((r) => (r.length === 1 ? SHORT_DAY[r[0]] : `${SHORT_DAY[r[0]]}–${SHORT_DAY[r.at(-1)!]}`))
+    .join(", ");
+}

@@ -6,7 +6,10 @@ import { derivedColors } from "@/lib/contrast";
 export function themeStyle(theme: ClientConfig["theme"]): CSSProperties {
   const { glow, field } = derivedColors(theme);
   return {
-    "--canvas": theme.background,
+    "--frame": theme.frame,
+    "--frame-fg": theme.frameText,
+    "--frame-muted": theme.frameMuted,
+    "--canvas": theme.canvas,
     "--card": theme.card,
     "--raised": theme.raised,
     "--line": theme.line,

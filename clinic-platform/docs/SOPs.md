@@ -226,6 +226,8 @@ Google Meet calls, without rewriting code. Everything clinic-specific lives in o
 **Before the call (ask the manager to send on WhatsApp)**
 
 - Logo (SVG or PNG), clinic name as patients know it, area and full address
+- Their own photos (no stock): one for the top of the page (reception, a treatment room or a
+  real patient who agreed in writing) and one per treatment, portrait, at least 900 px wide
 - WhatsApp Business number and main phone number
 - Services with prices (and which are "from" prices) and how long each takes
 - Opening hours for each day
@@ -241,7 +243,9 @@ Google Meet calls, without rewriting code. Everything clinic-specific lives in o
 2. Copy `src/config/clients/demo-dental.ts` (or `demo-medspa.ts`) to
    `src/config/clients/<clinic-id>.ts`. Use a short id like `bright-smile-wuse`.
 3. Replace every line marked `[DEMO DATA]` with their details, together, on screen. Pick their
-   brand colours with them. Set `mode: "live"`.
+   brand colours with them. Put their photos in `public/clients/<clinic-id>/` and point
+   `heroImage` and each treatment's `image` at them. Never use stock photos. Set
+   `mode: "live"`.
 4. Register the file in `src/config/clients/index.ts`.
 5. Preview it locally with `CLIENT_ID=<clinic-id> npm run dev` and walk through a booking.
    If something is wrong, the build tells you exactly which line.

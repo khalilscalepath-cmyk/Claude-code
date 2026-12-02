@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackIcon, CheckIcon, WhatsAppIcon } from "@/components/icons";
 import { normalizePhone, phoneError, phonePlaceholder } from "@/lib/phone";
@@ -17,6 +18,8 @@ export interface BookingService {
   name: string;
   priceLabel: string;
   duration: string;
+  /** Optional photo shown as a thumbnail next to the treatment. */
+  image?: string;
 }
 
 export interface BookingFlowProps {
@@ -223,12 +226,12 @@ export function BookingFlow(props: BookingFlowProps) {
       id="book"
       ref={cardRef}
       aria-label="Book a visit"
-      className="scroll-mt-4 rounded-[1.75rem] border border-line bg-card shadow-[0_24px_60px_-30px_rgb(0_0_0/0.9)]"
+      className="scroll-mt-4 rounded-[1.75rem] border border-line bg-card shadow-[0_24px_50px_-30px_rgb(0_0_0/0.35)]"
     >
       <header className="flex items-center justify-between gap-3 px-5 pt-5">
         <p className="text-lg font-bold">{step === 3 ? "Request sent" : "Your appointment"}</p>
         {step < 3 ? (
-          <p className="rounded-full bg-raised px-3 py-1 text-sm text-muted" aria-live="polite">
+          <p className="rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-ink" aria-live="polite">
             Step {step + 1} of {STEP_COUNT}
           </p>
         ) : (
@@ -241,7 +244,7 @@ export function BookingFlow(props: BookingFlowProps) {
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={`h-1 flex-1 rounded-full transition-colors ${i <= Math.min(step, 2) || step === 3 ? "bg-accent" : "bg-raised"}`}
+            className={`h-1 flex-1 rounded-full transition-colors ${i <= Math.min(step, 2) || step === 3 ? "bg-fg" : "bg-raised"}`}
           />
         ))}
       </div>
@@ -268,14 +271,14 @@ export function BookingFlow(props: BookingFlowProps) {
           <button
             type="button"
             onClick={() => goTo((step - 1) as Step)}
-            className="-ml-1 mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-bold text-accent hover:bg-raised"
+            className="-ml-1 mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-bold text-fg hover:bg-raised"
           >
             <BackIcon /> Back
           </button>
         )}
 
         {formError && step < 3 && (
-          <p role="alert" className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          <p role="alert" className="mb-4 rounded-2xl border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
             {formError}{" "}
             <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold underline">
               Message us on WhatsApp
@@ -292,18 +295,29 @@ export function BookingFlow(props: BookingFlowProps) {
               {services.map((s) => (
                 <li key={s.id}>
                   <OptionButton selected={treatmentId === s.id} onClick={() => chooseTreatment(s.id)}>
-                    <span className="min-w-0">
-                      <span className="block leading-snug font-bold">{s.name}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                        <span className="text-muted group-aria-pressed:text-accent-ink">{s.duration}</span>
-                        {voucher?.serviceId === s.id && (
-                          <span className="rounded-full bg-accent/15 px-2 text-xs font-bold text-accent group-aria-pressed:bg-accent-ink group-aria-pressed:text-accent">
-                            {voucher.headline}
-                          </span>
-                        )}
+                    {s.image && (
+                      <Image
+                        src={s.image}
+                        alt=""
+                        width={56}
+                        height={56}
+                        className="size-14 shrink-0 rounded-xl object-cover"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block leading-snug font-bold break-words">{s.name}</span>
+                      <span className="mt-1 flex items-end justify-between gap-3 text-sm">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-muted group-aria-pressed:text-accent-ink">{s.duration}</span>
+                          {voucher?.serviceId === s.id && (
+                            <span className="rounded-full bg-accent px-2 text-xs font-bold text-accent-ink group-aria-pressed:bg-accent-ink group-aria-pressed:text-accent">
+                              {voucher.headline}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 text-base font-bold tabular-nums">{s.priceLabel}</span>
                       </span>
                     </span>
-                    <span className="shrink-0 font-bold tabular-nums">{s.priceLabel}</span>
                   </OptionButton>
                 </li>
               ))}
@@ -312,7 +326,7 @@ export function BookingFlow(props: BookingFlowProps) {
               Not sure what you need?{" "}
               <a
                 href={whatsappLink(props.whatsapp, `Hi ${clinicName}, I'm not sure which treatment I need.`)}
-                className="font-bold text-accent underline-offset-4 hover:underline"
+                className="font-bold text-fg underline underline-offset-4 hover:no-underline"
               >
                 Ask us on WhatsApp
               </a>
@@ -328,7 +342,7 @@ export function BookingFlow(props: BookingFlowProps) {
             {days.length === 0 ? (
               <p className="mt-3">
                 No online times this week.{" "}
-                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold text-accent underline">
+                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold text-fg underline">
                   Message us on WhatsApp
                 </a>{" "}
                 and we&apos;ll find you a slot.
@@ -423,7 +437,7 @@ export function BookingFlow(props: BookingFlowProps) {
                   }}
                   aria-invalid={Boolean(fieldErrors.consent)}
                   aria-describedby={fieldErrors.consent ? "book-consent-error" : undefined}
-                  className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--fg)]"
                 />
                 <span className="text-[0.9375rem] leading-snug">
                   {channel === "whatsapp"
@@ -442,7 +456,7 @@ export function BookingFlow(props: BookingFlowProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-6 h-14 w-full rounded-full bg-accent px-5 text-lg font-bold text-accent-ink transition-[opacity,transform] hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
+              className="mt-6 h-14 w-full rounded-full bg-accent px-5 text-lg font-bold text-accent-ink ring-1 ring-fg/10 transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-60"
             >
               {submitting ? "Sending request…" : "Request appointment"}
             </button>
@@ -498,8 +512,8 @@ function CardLine({
 }) {
   const content = value ? (
     <span key={value} className="ink-in inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className={strong ? "font-extrabold tracking-wide text-accent" : "font-bold"}>{value}</span>
-      {extra && <span className="rounded-full bg-accent/15 px-2 text-xs font-bold text-accent">{extra}</span>}
+      <span className={strong ? "rounded-full bg-accent px-2.5 py-0.5 font-extrabold tracking-wide text-accent-ink" : "font-bold"}>{value}</span>
+      {extra && <span className="rounded-full bg-accent px-2 text-xs font-bold text-accent-ink">{extra}</span>}
     </span>
   ) : (
     <span className="sr-only">Not chosen yet</span>
@@ -512,7 +526,7 @@ function CardLine({
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 rounded-full px-2 pb-px text-sm font-bold text-accent underline underline-offset-4 hover:no-underline"
+          className="shrink-0 rounded-full px-2 pb-px text-sm font-bold text-fg underline underline-offset-4 hover:no-underline"
           aria-label={`Change ${label.toLowerCase()}`}
         >
           Change
@@ -538,7 +552,7 @@ function OptionButton({
       aria-pressed={selected}
       className={`group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
         selected
-          ? "border-accent bg-accent text-accent-ink"
+          ? "border-fg bg-accent text-accent-ink"
           : "border-line bg-raised hover:border-field"
       }`}
     >
@@ -562,7 +576,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={selected}
       className={`min-h-11 rounded-full border px-4 text-[0.9375rem] font-bold transition-colors ${
-        selected ? "border-accent bg-accent text-accent-ink" : "border-line bg-raised hover:border-field"
+        selected ? "border-fg bg-accent text-accent-ink" : "border-line bg-raised hover:border-field"
       }`}
     >
       {children}
@@ -597,7 +611,7 @@ function Field({
 }
 
 function inputClass(invalid: boolean): string {
-  return `h-14 w-full rounded-2xl border bg-raised px-4 text-lg text-fg placeholder:text-muted/70 ${
-    invalid ? "border-danger" : "border-field focus:border-accent"
+  return `h-14 w-full rounded-2xl border bg-card px-4 text-lg text-fg placeholder:text-muted/80 ${
+    invalid ? "border-danger" : "border-field focus:border-fg"
   }`;
 }

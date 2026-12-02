@@ -31,15 +31,18 @@ export const demoMedspa = {
   },
 
   theme: {
-    background: "#0A0809",
-    card: "#161214",
-    raised: "#1F191C",
-    line: "#30272B",
-    text: "#F7F3F4",
-    muted: "#B3A6AC",
-    accent: "#F2B640", // amber-gold
-    accentInk: "#150D02",
-    brand: "#5E2342", // plum
+    frame: "#16100F", // warm brown-black
+    frameText: "#F6F0EC",
+    frameMuted: "#B8ABA6",
+    canvas: "#F1ECE6", // warm cream
+    card: "#FFFCF8",
+    raised: "#F5EFE9",
+    line: "#E6DDD5",
+    text: "#1E1918",
+    muted: "#6A5F5B",
+    accent: "#F3D46B", // butter yellow
+    accentInk: "#1E1918",
+    brand: "#7A3E55", // plum rose
   },
 
   copy: {
@@ -47,6 +50,7 @@ export const demoMedspa = {
     subheadline:
       "Choose a treatment and a time that suits you. We'll confirm on WhatsApp, so there's no phone queue.",
     replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours.",
+    replyTime: "5 min",
     metaDescription:
       "Book a facial, peel, laser hair removal or skin consultation in Maitama, Abuja. Pick a time online and get confirmed on WhatsApp.",
   },
