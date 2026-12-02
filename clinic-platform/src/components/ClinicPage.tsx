@@ -83,7 +83,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
   const lowest = Math.min(...client.services.map((s) => s.price).filter((p) => p > 0));
   const barOffer = voucher
-    ? { title: voucher.headline, detail: voucher.detail }
+    ? { title: voucher.headline, detail: voucher.terms.split(". ")[0].replace(/\.$/, "") }
     : { title: `From ${formatMoney(lowest, client.currency)}`, detail: "Book in under a minute" };
 
   return (
@@ -122,8 +122,15 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
         </header>
 
         <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10 lg:pb-24">
+          {/* Words first: on phones the photo follows the headline; on desktop it sits on the right */}
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+            <h1 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.02em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem] lg:tracking-[-0.03em]">
+              {copy.headline}
+            </h1>
+            <p className="mt-3 max-w-[44ch] leading-relaxed text-frame-muted sm:mt-4 sm:text-lg">{copy.subheadline}</p>
+          </div>
           {clinic.heroImage && (
-            <figure className="relative mb-6 h-[17rem] overflow-hidden rounded-[20px] border border-white/10 sm:h-[22rem] lg:col-start-2 lg:row-start-1 lg:mb-0 lg:h-full lg:min-h-[26rem]">
+            <figure className="relative mt-6 h-[17rem] overflow-hidden rounded-[20px] border border-white/10 sm:h-[22rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:h-full lg:min-h-[26rem]">
               <Image
                 src={clinic.heroImage.src}
                 alt={clinic.heroImage.alt}
@@ -141,12 +148,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
               )}
             </figure>
           )}
-          <div className="lg:col-start-1 lg:row-start-1 lg:self-center">
-            <h1 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.02em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem] lg:tracking-[-0.03em]">
-              {copy.headline}
-            </h1>
-            <p className="mt-3 max-w-[44ch] leading-relaxed text-frame-muted sm:mt-4 sm:text-lg">{copy.subheadline}</p>
-
+          <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
             {photoStrip.length === 3 && (
               <ul className="mt-6 grid max-w-lg grid-cols-3 gap-2" aria-label="Popular treatments">
                 {photoStrip.map((svc, i) => (
