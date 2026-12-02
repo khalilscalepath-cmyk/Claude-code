@@ -4,17 +4,21 @@ A booking page and patient follow-up system for private dental clinics and med s
 launch in Abuja and later serve US/UK clinics and multi-location groups. One codebase serves any
 clinic: everything clinic-specific lives in a single config file.
 
-**Milestones 1 and 2 (this version):** the mobile booking page with the top offer, a Dental /
+**Milestones 1 to 3 (this version):** the mobile booking page with the top offer, a Dental /
 Med spa demo switcher and the one-question-at-a-time booking card. Each request is saved and
 confirmed on WhatsApp within seconds, with Prices / Location / Change time buttons that answer
 themselves, and the front desk gets an email. It runs with **zero API keys** in Demo/Sandbox
 mode: the page shows the exact message a patient would get, and nothing is sent.
 
+**Milestone 3** adds the agency hub at `/agency`, behind a PIN: a tracker for the clinics you're
+talking to, a leak audit that turns a mystery-shop test into a ₦-a-month estimate and a client
+report, the SOP checklists, and controls for running the live demo on a sales call.
+
 | Employee | What it does | Status |
 |---|---|---|
 | #1 Booking page | Fast mobile page, voucher, 3-step booking | ✅ Milestone 1 |
 | #4 Instant reply | WhatsApp confirmation in seconds, button answers, front-desk email, response time logged | ✅ Milestone 2 |
-| Agency hub | `/agency`: prospect tracker, checklists, live demo controls | Milestone 3 |
+| Agency hub | `/agency`: clinic tracker, leak audit and report, checklists, live demo controls | ✅ Milestone 3 |
 | #2 Recall | Daily `/api/cron/reactivate`: recalls, reminders, no-show reschedules | Milestone 4 |
 | #3 Reviews → referrals | `/api/webhooks/visit-completed`: review link, then referral ask | Milestone 4 |
 | #5–#7 | Missed calls, front-desk coaching, ad copy | Milestone 5 (placeholders) |
@@ -36,6 +40,31 @@ npm run dev            # http://localhost:3000
 - `/demo/dental` and `/demo/medspa`: the two demos (404 when a live clinic is active)
 - `POST /api/leads`: save a booking request and confirm it (fields in `src/lib/leads/input.ts`)
 - `GET|POST /api/webhooks/whatsapp`: Meta's webhook (receipts, button taps, STOP)
+- `/agency`: the agency hub (needs `AGENCY_PIN`, see below)
+
+## Agency hub (/agency)
+
+Internal pages for the agency team, never linked from a clinic page and never indexed.
+
+1. In Vercel → Settings → Environment Variables, add `AGENCY_PIN` (8 characters or more) on the
+   agency's own project only, then redeploy. Without it `/agency` returns 404.
+2. Add Neon Postgres from the Vercel Marketplace so clinics and audits are kept. Without a
+   database the hub runs in the sandbox with eight made-up **[DEMO DATA]** clinics, and changes
+   are lost on redeploy. Tables are created on the next production deploy.
+3. Open `/agency`, enter the PIN. A sign-in lasts 12 hours; 5 wrong tries lock that device out for
+   15 minutes.
+
+| Page | What it's for | SOP |
+|---|---|---|
+| Today | Next actions due or overdue, pipeline counts, demo bookings and reply times | 5–7 |
+| Clinics | Add one or paste a list, filter, stages with history, checklists, CSV export | 6 |
+| Audit | WhatsApp reply timer, call tests, website checks, Google reviews vs 3 nearby, the numbers behind the ₦ estimate | 6 |
+| Client report | What the clinic reads: print or save as PDF, or copy as WhatsApp text. Never a public link | 6 |
+| Playbook | `docs/SOPs.md` as of this deploy, plus the checklists | all |
+| Demo | QR codes for the demo pages, live log, simulated button taps, a real test send, setup status, sandbox reset | 7 |
+
+The ₦ estimates come only from the numbers on each audit (shown in full on the report). They
+start as **[DEMO DATA]** placeholders: set your own in an audit and press **Use as default**.
 
 ## Swap in a clinic (co-build)
 
@@ -73,7 +102,8 @@ real messages: step-by-step setup, including the exact template to submit to Met
 1. Import the GitHub repo in Vercel and set **Root Directory** to `clinic-platform`.
 2. Framework preset: Next.js (detected). No other build settings are needed.
 3. Optional: add `CLIENT_ID`, and add Neon Postgres from the Vercel Marketplace (it sets
-   `DATABASE_URL`), then run `npm run db:migrate` once with that URL.
+   `DATABASE_URL`). Production deploys create or update the tables before the build
+   (`scripts/migrate-on-build.mjs`); preview deploys never touch the database.
 
 One Vercel project per clinic, all from this repo, each with its own `CLIENT_ID`. Functions run
 in London (`lhr1`, set in `vercel.json`), the closest region to Abuja and to Meta's API.
@@ -98,7 +128,8 @@ spacing on a 4px grid, no hover zoom, `transition-all`, looping animation, gradi
 
 **Copy guard:** patient-facing text must sell outcomes, not technology. `check:copy` fails if
 any page text or clinic config says "AI", "agent", "chatbot", "bot", "dashboard", "automation"
-and similar. Internal `/agency` pages are exempt.
+and similar. Internal `/agency` pages are exempt; the client audit report
+(`src/components/audit/`) and the findings text (`src/lib/agency/leaks.ts`) are checked.
 
 ## Structure
 
@@ -109,8 +140,12 @@ src/
     demo/[preset]/page.tsx    /demo/dental, /demo/medspa
     api/leads/route.ts        POST /api/leads
     api/webhooks/whatsapp/    Meta webhook: receipts, button answers, STOP
+    agency/                   the hub: login, (hub)/ pages, _components/ (internal only)
+    api/agency/               hub API: session, prospects, audits, settings, activity, demo
+  proxy.ts                    PIN gate for /agency and /api/agency (404 without AGENCY_PIN)
   components/
     ClinicPage.tsx            the landing page, built from one config
+    audit/AuditReport.tsx     the client's leak report (copy-guarded)
     booking/BookingFlow.tsx   3-step booking card (the only client-side form)
     Voucher.tsx, DemoBar.tsx, StickyBookBar.tsx, icons.tsx
   config/
@@ -118,6 +153,7 @@ src/
     clients/                  one file per clinic ([DEMO DATA] presets included)
   lib/
     leads/                    input schema, submit logic, sandbox + Postgres stores
+    agency/                   hub data: stores, sign-in, ₦ leak model, checklists, CSV
     messaging/                templates (every message's wording), WhatsApp, Resend, webhook
     db/                       Drizzle schema and connection
     schedule.ts phone.ts money.ts whatsapp.ts theme.ts

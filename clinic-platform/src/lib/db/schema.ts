@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -11,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { AuditData, ClinicType, Stage } from "@/lib/agency/types";
 
 export const leadStatusEnum = pgEnum("lead_status", ["new", "contacted", "booked", "lost"]);
 export const preferredWindowEnum = pgEnum("preferred_window", ["morning", "afternoon", "evening"]);
@@ -103,4 +105,68 @@ export const optOuts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("opt_outs_client_phone_idx").on(t.clientId, t.phone)],
+);
+
+// ---- Agency hub (Milestone 3): internal records, never shown to patients ----
+
+/** Clinics the agency is prospecting, auditing or has taken live. */
+export const prospects = pgTable(
+  "prospects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    name: text("name").notNull(),
+    type: text("type").$type<ClinicType>().notNull(),
+    area: text("area").notNull(),
+    contactName: text("contact_name"),
+    contactRole: text("contact_role"),
+    whatsapp: text("whatsapp"),
+    phone: text("phone"),
+    instagram: text("instagram"),
+    website: text("website"),
+    googleRating: real("google_rating"),
+    googleReviews: integer("google_reviews"),
+    source: text("source"),
+    stage: text("stage").$type<Stage>().notNull().default("new"),
+    stageHistory: jsonb("stage_history").$type<{ stage: Stage; at: string }[]>().notNull().default([]),
+    lostReason: text("lost_reason"),
+    nextAction: text("next_action"),
+    nextActionDate: date("next_action_date", { mode: "string" }),
+    notes: text("notes"),
+    setupFee: integer("setup_fee"),
+    monthlyFee: integer("monthly_fee"),
+    checklist: jsonb("checklist").$type<Record<string, string>>().notNull().default({}),
+    demo: boolean("demo").notNull().default(false),
+  },
+  (t) => [index("prospects_stage_idx").on(t.stage), index("prospects_next_action_idx").on(t.nextActionDate)],
+);
+
+/** One leak audit per clinic (re-auditing updates it). */
+export const audits = pgTable("audits", {
+  prospectId: uuid("prospect_id")
+    .primaryKey()
+    .references(() => prospects.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<AuditData>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Hub settings, e.g. the default numbers behind the ₦ estimates. */
+export const agencySettings = pgTable("agency_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** PIN attempts, for the lockout after 5 wrong tries. IPs are stored only as a salted hash. */
+export const agencyLogins = pgTable(
+  "agency_logins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ipHash: text("ip_hash").notNull(),
+    ok: boolean("ok").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("agency_logins_ip_created_idx").on(t.ipHash, t.createdAt)],
 );

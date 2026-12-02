@@ -11,7 +11,9 @@ SOP first.
 | [2. Reply to every new lead within 5 minutes](#sop-2-reply-to-every-new-lead-within-5-minutes-ai-employee-4) | Leads go cold while waiting for a call back | Front desk | Milestone 2 |
 | [3. Recall, reminders and no-shows](#sop-3-recall-reminders-and-no-shows-ai-employee-2) | Past patients drift away; empty chairs from no-shows | Front desk / manager | Milestone 4 |
 | [4. Google review, then referral](#sop-4-google-review-then-referral-ai-employee-3) | Few reviews; happy patients never asked to refer | Front desk | Milestone 4 |
-| [5. Co-build swap](#sop-5-co-build-swap-agency) | Demo → clinic's own page, without rewriting code | Agency | Milestone 1 (config), Milestone 3 (live preview) |
+| [5. Co-build swap](#sop-5-co-build-swap-agency) | Demo → clinic's own page, without rewriting code | Agency | Milestone 1 (config), Milestone 3 (checklists) |
+| [6. Find and audit a clinic](#sop-6-find-and-audit-a-clinic-agency) | Owners don't know where patients slip away | Agency | Milestone 3 (tracker, audit, report) |
+| [7. Sales call with the live demo](#sop-7-sales-call-with-the-live-demo-agency) | Owners hear a pitch instead of feeling the fix | Agency | Milestone 3 (demo controls, checklist) |
 
 The four clinic SOPs work as one system: the booking (1) creates the patient record that the
 reply (2), recall (3) and review/referral (4) steps all use. A referral (4) arrives as a new
@@ -277,14 +279,110 @@ Google Meet calls, without rewriting code. Everything clinic-specific lives in o
 
 1. Create a Vercel project for the clinic from this repo (Root Directory `clinic-platform`) and
    set `CLIENT_ID=<clinic-id>`. Add `DATABASE_URL` so bookings are stored permanently.
-2. Run `npm run db:migrate` once against their database.
+2. The tables are created on the first production deploy once `DATABASE_URL` is set (or run
+   `npm run db:migrate` once against their database).
 3. Book a test visit with your own phone on the live link. Check it appears in the leads list.
-4. Agree the handoff terms (one-off build fee and/or monthly maintenance) and record them in the
-   agency tracker (Milestone 3).
+4. Agree the handoff terms (one-off build fee and/or monthly maintenance) and record them on the
+   clinic in `/agency` → Prospects.
 5. Train the front desk on SOPs 1–4 (30 minutes), and leave them this document.
+6. Work through the **Go-live** checklist on the clinic in `/agency` (WhatsApp template, webhook,
+   front-desk email, test booking) and move the clinic to **Live**.
 
 **Done when:** the clinic's own page is live on its link, a test booking arrived, and the front
 desk has walked through SOPs 1–4.
+
+---
+
+## SOP 6: Find and audit a clinic (agency)
+
+**Purpose:** find private dental clinics and med spas in Abuja that lose patients between the
+first message and the visit, and show each owner exactly where, with evidence they can check.
+
+**Trigger:** two prospecting blocks a week (e.g. Monday and Thursday morning, 2 hours each).
+
+**Owner:** agency.
+
+**Target:** 10 new clinics in the tracker and 5 audits sent every week.
+
+**Find**
+
+1. Search Google Maps for "dental clinic", "dentist", "med spa" and "aesthetic clinic" with an
+   area: Wuse II, Maitama, Garki, Asokoro, Jabi, Gwarinpa, Utako, Wuse, Lugbe, Kubwa. Do the
+   same on Instagram.
+2. Add each clinic in `/agency` → Prospects: name, type, area, WhatsApp, phone, Instagram,
+   website, Google rating and review count, and where you found it. Paste a list to add many.
+3. Start with clinics rated 4.0 or higher with an active Instagram: good care, weak follow-up.
+
+**Audit (about 10 minutes, from your phone, in `/agency` → Audit)**
+
+4. WhatsApp test: in opening hours, send a normal enquiry ("Hello, how much is a scale and
+   polish? Can I come this week?"). Tap **Sent enquiry** as you send it and **They replied** when
+   the answer arrives. No answer in 24 hours: tap **No reply**. Use your own name, thank them
+   when they reply, and never book a slot you won't use.
+5. Call test: call once in opening hours (answered, missed, or called back after how many
+   minutes) and once after closing (answered or missed).
+6. Online checks: can you book on their website from a phone? Do they confirm a booking
+   straight away? Do they ask patients for a Google review, and answer the reviews they get?
+   Note their Google rating and review count, and the same for the 3 nearest competitors.
+7. Recall: do they remind patients when a check-up is due? Ask, or leave it as unknown.
+8. Set the clinic's numbers (enquiries a month, value of a first visit) to fit its size. The ₦
+   figures are estimates and the report says so.
+
+**Send**
+
+9. Open the report and check every line is true and specific. Print it to PDF or copy it for
+   WhatsApp, and send it to the owner or manager with one line: "We tested how quickly
+   {clinic} answers new patients. Here is what we found and what it may be costing you."
+10. Move the clinic to **Audit sent** and set the next action "Follow up" for 2 days later.
+
+**Done when:** the clinic is in the tracker with a saved audit, the report is sent, and the next
+action has a date.
+
+**Watch-outs:** reports are private: never post one publicly or show it to another clinic. If a
+clinic asks not to be contacted, move it to **Lost** with the reason "Do not contact" and stop.
+
+---
+
+## SOP 7: Sales call with the live demo (agency)
+
+**Purpose:** in 20 minutes, show the owner their biggest leak, let them feel the fix on their
+own phone, and agree the co-build call.
+
+**Trigger:** the owner replies to the audit or agrees to meet (stage **Call booked**).
+
+**Owner:** agency.
+
+**Before the call**
+
+1. Open `/agency` → Demo and check the setup status. With WhatsApp keys set, a test booking
+   reaches your phone for real; without them the page shows the message preview.
+2. Re-read the clinic's audit and have the report open.
+3. Pick the demo that matches the clinic: dental or med spa.
+
+**During the call (tick the Discovery call checklist on the clinic as you go)**
+
+1. Ask how new patients reach the clinic today, who answers WhatsApp and how fast, and what
+   happens after hours.
+2. Ask how many new patients come each month and what a first visit is worth. Update the
+   audit's numbers with their answers.
+3. Show the audit: the biggest leak first, with its evidence.
+4. Live demo: the owner scans the QR code and books a visit on their own phone, then taps
+   **Prices** on the confirmation to see the answer arrive.
+5. Show the front-desk side: the new-booking email and the reply times in the log.
+6. Explain the co-build: one or two short calls, and their own page goes live with their
+   photos, prices and offer.
+7. Agree the price (setup fee and monthly fee) and book the co-build call. Send the "before
+   the call" list from SOP 5 on WhatsApp.
+
+**After the call**
+
+1. Record the outcome on the clinic: **Co-build booked** with the deal amounts, **Lost** with
+   the reason, or a new dated next action.
+
+**Words to use:** "instant replies", "your booking page", "the front desk gets an email". Never
+say "AI", "bot", "agent", "automation" or "dashboard" to an owner.
+
+**Done when:** the stage is updated and the next action has a date.
 
 ---
 

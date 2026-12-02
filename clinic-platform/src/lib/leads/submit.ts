@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getActiveClient, getBookableClientIds, getClient } from "@/config/client.config";
 import { sendClinicAlert, sendConfirmation, type ConfirmationResult } from "@/lib/messaging/send";
+import { hashIp } from "@/lib/ip";
 import { normalizePhone, phoneError } from "@/lib/phone";
 import { isBookable } from "@/lib/schedule";
 import { leadInputSchema, MIN_HUMAN_SUBMIT_MS } from "./input";
@@ -43,12 +43,6 @@ const invalid = (error: string, fieldErrors?: FieldErrors): SubmitResult => ({
   body: { ok: false, error, fieldErrors },
 });
 
-export function hashIp(ip: string): string {
-  return createHash("sha256")
-    .update(`${process.env.IP_HASH_SALT ?? "clinic-growth"}:${ip}`)
-    .digest("hex")
-    .slice(0, 32);
-}
 
 /**
  * Validate and save one booking request, then confirm it to the patient straight away

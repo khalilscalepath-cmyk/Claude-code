@@ -22,7 +22,7 @@ interface WebhookStatus {
   timestamp?: string;
   errors?: { title?: string; message?: string; code?: number }[];
 }
-interface WebhookPayload {
+export interface WebhookPayload {
   entry?: { changes?: { value?: { messages?: WebhookMessage[]; statuses?: WebhookStatus[] } }[] }[];
 }
 
@@ -33,8 +33,8 @@ export interface WebhookSummary {
   optOuts: number;
 }
 
-async function reply(client: ClientConfig, lead: Lead | null, store: Store, to: string, body: string, kind: "faq" | "opt_out") {
-  const env = whatsappEnv();
+async function reply(client: ClientConfig, lead: Lead | null, store: Store, to: string, body: string, kind: "faq" | "opt_out", sandbox: boolean) {
+  const env = sandbox ? null : whatsappEnv();
   const base = { clientId: client.id, leadId: lead?.id ?? null, direction: "out" as const, channel: "whatsapp" as const, kind, to, body, template: null };
   if (!env) {
     await store.messages.create({ ...base, provider: "sandbox", providerMessageId: null, status: "sandbox", error: null, sentAt: new Date() });
@@ -49,7 +49,16 @@ async function reply(client: ClientConfig, lead: Lead | null, store: Store, to: 
   }
 }
 
-export async function handleWhatsAppWebhook(payload: WebhookPayload, store: Store): Promise<WebhookSummary> {
+export interface WebhookOptions {
+  /** Record replies without sending them (the hub's "simulate a tap"). */
+  sandbox?: boolean;
+}
+
+export async function handleWhatsAppWebhook(
+  payload: WebhookPayload,
+  store: Store,
+  { sandbox = false }: WebhookOptions = {},
+): Promise<WebhookSummary> {
   const summary: WebhookSummary = { receipts: 0, inbound: 0, replies: 0, optOuts: 0 };
   const values = (payload.entry ?? []).flatMap((e) => (e.changes ?? []).map((c) => c.value ?? {}));
 
@@ -79,7 +88,7 @@ export async function handleWhatsAppWebhook(payload: WebhookPayload, store: Stor
         to: phone,
         body,
         template: null,
-        provider: whatsappEnv() ? "whatsapp" : "sandbox",
+        provider: !sandbox && whatsappEnv() ? "whatsapp" : "sandbox",
         providerMessageId: m.id ?? null,
         status: "received",
         error: null,
@@ -89,7 +98,7 @@ export async function handleWhatsAppWebhook(payload: WebhookPayload, store: Stor
 
       if (m.type === "text" && STOP_WORDS.has((m.text?.body ?? "").trim().toUpperCase())) {
         await store.optOuts.add(client.id, phone, "whatsapp_stop");
-        await reply(client, lead, store, phone, optOutAnswer(client), "opt_out");
+        await reply(client, lead, store, phone, optOutAnswer(client), "opt_out", sandbox);
         summary.optOuts++;
         summary.replies++;
         continue;
@@ -98,7 +107,7 @@ export async function handleWhatsAppWebhook(payload: WebhookPayload, store: Stor
 
       const answer = buttonId ? quickReplyAnswer(buttonId, client, lead) : null;
       if (answer) {
-        await reply(client, lead, store, phone, answer, "faq");
+        await reply(client, lead, store, phone, answer, "faq", sandbox);
         summary.replies++;
       }
       // Anything typed is left for the front desk (SOP 2).

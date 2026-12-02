@@ -1,4 +1,5 @@
 import { runAfter } from "@/lib/defer";
+import { requestIp } from "@/lib/ip";
 import { submitLead } from "@/lib/leads/submit";
 
 /**
@@ -14,7 +15,6 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ ok: false, error: "Send the booking as JSON" }, { status: 400 });
   }
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip");
-  const result = await submitLead(body, { ip, defer: runAfter });
+  const result = await submitLead(body, { ip: requestIp(request), defer: runAfter });
   return Response.json(result.body, { status: result.status });
 }
