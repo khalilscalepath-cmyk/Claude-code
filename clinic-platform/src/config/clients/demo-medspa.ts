@@ -51,10 +51,10 @@ export const demoMedspa = {
   },
 
   copy: {
-    headline: "Book your skin treatment in under a minute.",
+    headline: "Book your skin treatment in under a minute",
     subheadline:
       "Choose a treatment and a time that suits you. We'll confirm on WhatsApp, so there's no phone queue.",
-    replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours.",
+    replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours",
     replyTime: "5 min",
     metaDescription:
       "Book a facial, peel, laser hair removal or skin consultation in Maitama, Abuja. Pick a time online and get confirmed on WhatsApp.",
@@ -76,7 +76,7 @@ export const demoMedspa = {
       name: "Signature hydrating facial",
       price: 45000,
       durationMinutes: 60,
-      description: "Deep cleanse, exfoliation and hydration for an instant glow.",
+      description: "Deep cleanse, exfoliation and hydration for an instant glow",
     },
     {
       id: "chemical-peel",
@@ -85,7 +85,7 @@ export const demoMedspa = {
       price: 60000,
       priceFrom: true,
       durationMinutes: 45,
-      description: "Evens skin tone and fades dark marks over a short course.",
+      description: "Evens skin tone and fades dark marks over a short course",
     },
     {
       id: "laser-hair",
@@ -94,7 +94,7 @@ export const demoMedspa = {
       price: 50000,
       priceFrom: true,
       durationMinutes: 30,
-      description: "Smoother skin with fewer shaves, priced by area.",
+      description: "Smoother skin with fewer shaves, priced by area",
     },
     {
       id: "microneedling",
@@ -103,7 +103,7 @@ export const demoMedspa = {
       price: 90000,
       priceFrom: true,
       durationMinutes: 60,
-      description: "Softens acne scars and fine lines over a course of visits.",
+      description: "Softens acne scars and fine lines over a course of visits",
     },
     {
       id: "dermaplaning",
@@ -111,7 +111,7 @@ export const demoMedspa = {
       name: "Dermaplaning",
       price: 35000,
       durationMinutes: 45,
-      description: "Removes fine hair and dead skin so makeup sits smoothly.",
+      description: "Removes fine hair and dead skin so makeup sits smoothly",
     },
     {
       id: "skin-consult",
@@ -119,7 +119,7 @@ export const demoMedspa = {
       name: "Skin consultation",
       price: 0,
       durationMinutes: 30,
-      description: "A skin check and a written plan, with no obligation to book.",
+      description: "A skin check and a written plan, with no obligation to book",
     },
   ],
 

@@ -133,7 +133,7 @@ export const clientConfigSchema = z
       accent: hexColor,
       /** Text on the highlight colour. */
       accentInk: hexColor,
-      /** The clinic's own colour: icons, and the glow in the frame. */
+      /** The clinic's own colour, kept for clinic-specific details. */
       brand: hexColor,
     }),
 
@@ -209,14 +209,13 @@ export const clientConfigSchema = z
     }
 
     const t = c.theme;
-    const { glow, field } = derivedColors(t);
+    const { field } = derivedColors(t);
     const surfaces: Record<string, string> = {
       frame: t.frame,
       canvas: t.canvas,
       card: t.card,
       raised: t.raised,
       accent: t.accent,
-      glow,
     };
     const checks: [string, string, string, number][] = [
       ["text", t.text, "canvas", 4.5],
@@ -226,9 +225,7 @@ export const clientConfigSchema = z
       ["muted", t.muted, "card", 4.5],
       ["muted", t.muted, "raised", 4.5],
       ["frameText", t.frameText, "frame", 4.5],
-      ["frameText", t.frameText, "glow", 4.5],
       ["frameMuted", t.frameMuted, "frame", 4.5],
-      ["frameMuted", t.frameMuted, "glow", 4.5],
       ["accent", t.accent, "frame", 4.5],
       ["accentInk", t.accentInk, "accent", 4.5],
       ["brand", t.brand, "card", 3],
@@ -239,7 +236,7 @@ export const clientConfigSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["theme", fg],
-          message: `theme.${fg} on ${bg === "glow" ? "the headline glow" : `theme.${bg}`} has contrast ${ratio.toFixed(2)}:1; it needs at least ${min}:1 to be readable`,
+          message: `theme.${fg} on theme.${bg} has contrast ${ratio.toFixed(2)}:1; it needs at least ${min}:1 to be readable`,
         });
       }
     }

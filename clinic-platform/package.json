@@ -4,16 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run check:copy",
+    "prebuild": "npm run check:copy && npm run check:design",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check:copy": "node scripts/check-copy.mjs",
     "test": "tsx --test --test-reporter=spec tests/*.test.ts",
-    "check": "npm run typecheck && npm run lint && npm run check:copy && npm test",
+    "check": "npm run typecheck && npm run lint && npm run check:copy && npm run check:design && npm test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "check:design": "node scripts/check-design.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

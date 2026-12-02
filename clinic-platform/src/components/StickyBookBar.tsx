@@ -35,20 +35,20 @@ export function StickyBookBar({ offerTitle, offerDetail }: { offerTitle: string;
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-200 lg:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 lg:hidden ${
         visible ? "translate-y-0" : "pointer-events-none translate-y-[130%]"
       }`}
       aria-hidden={!visible}
     >
-      <div className="frame-surface mx-auto flex max-w-xl items-center gap-3 rounded-full p-1.5 pl-5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.6)]">
+      <div className="frame-surface mx-auto flex max-w-xl items-center gap-3 rounded-full p-2 pl-5 shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate font-extrabold text-accent">{offerTitle}</p>
+          <p className="truncate font-medium text-accent">{offerTitle}</p>
           <p className="truncate text-xs text-frame-muted">{offerDetail}</p>
         </div>
         <a
           href="#book"
           tabIndex={visible ? 0 : -1}
-          className="on-frame flex h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-lg font-bold text-accent-ink"
+          className="on-frame flex h-12 shrink-0 items-center justify-center rounded-full bg-accent px-6 text-lg font-medium text-accent-ink"
         >
           Book a visit
         </a>

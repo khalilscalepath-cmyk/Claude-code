@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ ok: false, error: "Send the booking as JSON." }, { status: 400 });
+    return Response.json({ ok: false, error: "Send the booking as JSON" }, { status: 400 });
   }
   const result = await submitLead(body);
   return Response.json(result.body, { status: result.status });

@@ -30,10 +30,8 @@ export function mixHex(a: string, b: string, weight: number): string {
 }
 
 /** Colours derived from a clinic's theme. The same values feed the CSS and the contrast check. */
-export function derivedColors(theme: { brand: string; frame: string; card: string; muted: string }) {
+export function derivedColors(theme: { card: string; muted: string }) {
   return {
-    /** The clinic's colour glowing in the dark frame. */
-    glow: mixHex(theme.brand, theme.frame, 0.5),
     /** Borders of form fields: must stand out 3:1 from the card (WCAG 1.4.11). */
     field: mixHex(theme.muted, theme.card, 0.8),
   };

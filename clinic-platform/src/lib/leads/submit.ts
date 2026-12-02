@@ -31,7 +31,7 @@ const invalid = (error: string, fieldErrors?: FieldErrors): SubmitResult => ({
 export async function submitLead(raw: unknown, now: Date = new Date()): Promise<SubmitResult> {
   const parsed = leadInputSchema.safeParse(raw);
   if (!parsed.success) {
-    return invalid("Check the highlighted answers.", z.flattenError(parsed.error).fieldErrors);
+    return invalid("Check the highlighted answers", z.flattenError(parsed.error).fieldErrors);
   }
   const input = parsed.data;
 
@@ -50,16 +50,16 @@ export async function submitLead(raw: unknown, now: Date = new Date()): Promise<
 
   const clientId = input.clientId || getActiveClient().id;
   if (!getBookableClientIds().includes(clientId)) {
-    return invalid("This clinic isn't taking online bookings here.");
+    return invalid("This clinic isn't taking online bookings here");
   }
   const client = getClient(clientId);
 
   const service = client.services.find((s) => s.id === input.treatmentId);
-  if (!service) return invalid("Choose a treatment from the list.", { treatmentId: ["Choose a treatment from the list."] });
+  if (!service) return invalid("Choose a treatment from the list", { treatmentId: ["Choose a treatment from the list"] });
 
   if (!isBookable(client.hours, client.timeZone, input.preferredDate, input.preferredWindow, now)) {
     return invalid("That time isn't available. Choose another day or time.", {
-      preferredDate: ["Choose a day and time from the list."],
+      preferredDate: ["Choose a day and time from the list"],
     });
   }
 

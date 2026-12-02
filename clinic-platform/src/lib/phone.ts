@@ -55,6 +55,6 @@ export function phonePlaceholder(locale: PhoneLocale): string {
 
 export function phoneError(locale: PhoneLocale): string {
   return locale === "NG"
-    ? "Enter a Nigerian mobile number, like 0803 123 4567, or add + and your country code."
-    : "Enter a US mobile number, like (202) 555-0147, or add + and your country code.";
+    ? "Enter a Nigerian mobile number, like 0803 123 4567, or add + and your country code"
+    : "Enter a US mobile number, like (202) 555-0147, or add + and your country code";
 }

@@ -48,7 +48,7 @@ function durationLabel(minutes: number): string {
 
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-[1.625rem] leading-tight font-extrabold tracking-[-0.02em]">
+    <h2 id={id} className="text-[1.625rem] leading-tight font-medium">
       {children}
     </h2>
   );
@@ -64,7 +64,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
   const quickInfo: { icon: React.ReactNode; value: string; label: string }[] = [];
   if (clinic.googleRating && clinic.googleReviewCount) {
     quickInfo.push({
-      icon: <StarIcon className="size-4" />,
+      icon: <StarIcon />,
       value: clinic.googleRating.toFixed(1),
       label: `${clinic.googleReviewCount} reviews`,
     });
@@ -89,7 +89,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
   return (
     <div style={themeStyle(client.theme)} className="min-h-dvh bg-canvas text-fg">
       {/* Dark frame: header, headline and quick facts */}
-      <div className="frame-surface relative isolate overflow-hidden rounded-b-[2rem] text-frame-fg">
+      <div className="frame-surface relative isolate overflow-hidden rounded-b-3xl text-frame-fg">
         {isDemo && <DemoBar links={demoLinks} />}
 
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:py-5">
@@ -100,13 +100,13 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
             ) : (
               <span
                 aria-hidden="true"
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[0.9375rem] font-extrabold tracking-tight text-accent-ink"
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-[0.9375rem] font-medium text-frame-fg"
               >
                 {initials(clinic.name)}
               </span>
             )}
             <div className="min-w-0 leading-tight">
-              <p className="truncate font-bold">{clinic.name}</p>
+              <p className="truncate font-medium">{clinic.name}</p>
               <p className="truncate text-sm text-frame-muted">{clinic.area}</p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
         <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10 lg:pb-24">
           {clinic.heroImage && (
-            <figure className="relative mb-6 h-[17rem] overflow-hidden rounded-[1.75rem] border border-white/10 sm:h-[22rem] lg:col-start-2 lg:row-start-1 lg:mb-0 lg:h-full lg:min-h-[26rem]">
+            <figure className="relative mb-6 h-[17rem] overflow-hidden rounded-[20px] border border-white/10 sm:h-[22rem] lg:col-start-2 lg:row-start-1 lg:mb-0 lg:h-full lg:min-h-[26rem]">
               <Image
                 src={clinic.heroImage.src}
                 alt={clinic.heroImage.alt}
@@ -135,14 +135,14 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                 className="object-cover object-[50%_30%]"
               />
               {isDemo && (
-                <span className="absolute top-3 right-3 rounded-full bg-frame/85 px-2 py-0.5 text-[0.6875rem] font-bold text-frame-muted backdrop-blur">
+                <span className="absolute top-3 right-3 rounded-md bg-frame/85 px-2 py-0.5 text-[0.6875rem] font-medium text-frame-muted backdrop-blur">
                   [DEMO DATA]
                 </span>
               )}
             </figure>
           )}
           <div className="lg:col-start-1 lg:row-start-1 lg:self-center">
-            <h1 className="text-[2.375rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem]">
+            <h1 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.02em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem] lg:tracking-[-0.03em]">
               {copy.headline}
             </h1>
             <p className="mt-3 max-w-[44ch] leading-relaxed text-frame-muted sm:mt-4 sm:text-lg">{copy.subheadline}</p>
@@ -154,11 +154,11 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                     <a
                       href={i < 2 ? `#book:${svc.id}` : "#prices"}
                       aria-label={i < 2 ? `Book ${svc.name}` : `See all ${client.services.length} treatments`}
-                      className="on-frame relative block aspect-[4/3] overflow-hidden rounded-2xl border border-white/15"
+                      className="on-frame relative block aspect-[4/3] overflow-hidden rounded-xl border border-white/15"
                     >
                       <LazyPhoto src={svc.image!.src} sizes="160px" rootMargin="0px" wrapperClassName="absolute inset-0 bg-white/10" />
                       {i === 2 && client.services.length > 3 && (
-                        <span className="absolute inset-0 grid place-items-center bg-black/55 text-lg font-extrabold text-white">
+                        <span className="absolute inset-0 grid place-items-center bg-black/55 text-lg font-medium text-white">
                           +{client.services.length - 2}
                         </span>
                       )}
@@ -172,8 +172,8 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
               {quickInfo.map((item) => (
                 <div key={item.label} className="flex flex-col items-center px-2 text-center">
                   <dt className="order-2 mt-0.5 text-xs text-frame-muted">{item.label}</dt>
-                  <dd className="order-1 flex items-center gap-1.5 font-extrabold">
-                    <span className="text-accent">{item.icon}</span>
+                  <dd className="order-1 flex items-center gap-2 font-medium">
+                    <span className="text-frame-muted">{item.icon}</span>
                     {item.value}
                   </dd>
                 </div>
@@ -198,7 +198,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
           )}
 
           {/* Treatments: swipeable cards on phones, a grid on desktop */}
-          <section aria-labelledby="prices" className={`render-later ${voucher ? "mt-10" : "mt-8"}`}>
+          <section aria-labelledby="prices" className={`render-later ${voucher ? "mt-12" : "mt-8"}`}>
             <div className="flex items-end justify-between gap-4">
               <SectionHeading id="prices">Treatments and prices</SectionHeading>
               <p className="shrink-0 pb-1 text-sm text-muted lg:hidden">Swipe to see all</p>
@@ -208,35 +208,33 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                 <li key={s.id} className="flex w-[15rem] shrink-0 snap-start lg:w-auto">
                   <a
                     href={`#book:${s.id}`}
-                    className="group flex w-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-card transition-shadow hover:shadow-[0_14px_30px_-18px_rgb(0_0_0/0.35)]"
+                    className="group flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-field"
                   >
                     {s.image && (
                       <span className="relative block h-36 overflow-hidden bg-raised">
                         <LazyPhoto
                           src={s.image.src}
                           sizes="(min-width: 1280px) 220px, (min-width: 1024px) 320px, 240px"
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          className="object-cover"
                         />
                       </span>
                     )}
                     <span className="flex flex-1 flex-col p-4">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold text-muted">
-                          {durationLabel(s.durationMinutes)}
-                        </span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-muted tabular-nums">{durationLabel(s.durationMinutes)}</span>
                         {voucher?.serviceId === s.id && (
-                          <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-ink">
+                          <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">
                             {voucher.headline}
                           </span>
                         )}
                       </span>
-                      <span className="mt-3 text-lg leading-tight font-extrabold">{s.name}</span>
+                      <span className="mt-2 text-lg leading-tight font-medium">{s.name}</span>
                       {s.description && (
-                        <span className="mt-1.5 line-clamp-3 text-sm leading-snug text-muted">{s.description}</span>
+                        <span className="mt-2 line-clamp-3 text-sm leading-snug text-muted">{s.description}</span>
                       )}
                       <span className="mt-auto flex items-center justify-between gap-2 pt-4">
-                        <span className="font-extrabold tabular-nums">{priceLabel(s, client.currency)}</span>
-                        <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-accent-ink transition-transform group-active:scale-95">
+                        <span className="font-medium tabular-nums">{priceLabel(s, client.currency)}</span>
+                        <span className="rounded-full border border-line bg-raised px-4 py-2 text-sm font-medium text-fg transition-transform group-active:scale-[0.98]">
                           Book
                         </span>
                       </span>
@@ -246,7 +244,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
               ))}
             </ul>
             <p className="mt-3 text-sm text-muted">
-              You&apos;ll always know the full price before treatment starts.
+              You&apos;ll always know the full price before treatment starts
               <DemoTag show={isDemo} />
             </p>
           </section>
@@ -254,7 +252,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
         {/* Booking card: pulled up into the frame on desktop, after the treatments on phones */}
         <div
-          className={`render-later mt-10 lg:relative lg:z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[content-visibility:visible] ${
+          className={`render-later mt-12 lg:relative lg:z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[content-visibility:visible] ${
             clinic.heroImage ? "lg:mt-0 lg:pt-10" : "lg:-mt-[22rem]"
           }`}
         >
@@ -284,28 +282,28 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
           {/* Visit */}
           <section aria-labelledby="visit" className="render-later mt-12">
             <SectionHeading id="visit">Visit us</SectionHeading>
-            <div className="mt-4 grid gap-6 rounded-[1.5rem] border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
-              <div className="space-y-3.5">
+            <div className="mt-4 grid gap-6 rounded-2xl border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
+              <div className="space-y-4">
                 <p className="flex gap-3">
-                  <PinIcon className="mt-0.5 size-5 shrink-0 text-brand" />
+                  <PinIcon className="mt-1 shrink-0 text-muted" />
                   <span>
                     {clinic.address}
                     <DemoTag show={isDemo} />
-                    <a href={clinic.mapsUrl} className="mt-1 block font-bold underline underline-offset-4 hover:no-underline">
+                    <a href={clinic.mapsUrl} className="mt-1 block font-medium underline underline-offset-4 hover:no-underline">
                       Get directions
                     </a>
                   </span>
                 </p>
                 <p className="flex gap-3">
-                  <PhoneIcon className="mt-0.5 size-5 shrink-0 text-brand" />
-                  <a href={telLink(clinic.phone)} className="font-bold underline-offset-4 hover:underline">
+                  <PhoneIcon className="mt-1 shrink-0 text-muted" />
+                  <a href={telLink(clinic.phone)} className="font-medium underline-offset-4 hover:underline">
                     {formatPhone(clinic.phone)}
                   </a>
                 </p>
                 {client.primaryChannel === "whatsapp" && (
                   <p className="flex gap-3">
-                    <WhatsAppIcon className="mt-0.5 size-5 shrink-0 text-brand" />
-                    <a href={whatsappHref} className="font-bold underline-offset-4 hover:underline">
+                    <WhatsAppIcon className="mt-1 shrink-0 text-muted" />
+                    <a href={whatsappHref} className="font-medium underline-offset-4 hover:underline">
                       Chat on WhatsApp
                     </a>
                   </p>
@@ -321,7 +319,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                         <th scope="row" className="py-2 pr-4 text-left font-normal text-muted">
                           {label}
                         </th>
-                        <td className={`py-2 text-right tabular-nums ${h ? "font-bold" : "text-muted"}`}>
+                        <td className={`py-2 text-right tabular-nums ${h ? "font-medium" : "text-muted"}`}>
                           {h ? `${formatClock(toMinutes(h.open))}–${formatClock(toMinutes(h.close))}` : "Closed"}
                         </td>
                       </tr>
@@ -336,14 +334,14 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
           {client.faqs.length > 0 && (
             <section aria-labelledby="faq" className="render-later mt-12 lg:mb-16">
               <SectionHeading id="faq">Questions</SectionHeading>
-              <div className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
+              <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
                 {client.faqs.map((f) => (
                   <details key={f.q} className="group">
-                    <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-bold">
+                    <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-medium">
                       {f.q}
                       <span
                         aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xl leading-none font-normal text-accent-ink transition-transform group-open:rotate-45"
+                        className="grid size-8 shrink-0 place-items-center text-2xl leading-none font-normal text-muted transition-transform group-open:rotate-45"
                       >
                         +
                       </span>
@@ -358,10 +356,10 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
       </main>
 
       {/* Dark frame again at the bottom */}
-      <footer className="frame-surface mt-12 rounded-t-[2rem] pb-24 text-frame-fg lg:pb-0">
+      <footer className="frame-surface mt-12 rounded-t-3xl pb-24 text-frame-fg lg:pb-0">
         <div className="mx-auto max-w-6xl px-4 py-10 text-[0.9375rem]">
           <details id="privacy" className="max-w-[65ch]">
-            <summary className="on-frame cursor-pointer font-bold underline-offset-4 hover:underline">
+            <summary className="on-frame cursor-pointer font-medium underline-offset-4 hover:underline">
               How we use your details
             </summary>
             <div className="mt-2 space-y-2 text-frame-muted">

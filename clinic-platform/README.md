@@ -79,10 +79,17 @@ One Vercel project per clinic, all from this repo, each with its own `CLIENT_ID`
 npm run typecheck    # TypeScript
 npm run lint         # ESLint
 npm run check:copy   # copy guard (also runs before every build)
+npm run check:design # design guard, unslop rules (also runs before every build)
 npm test             # unit and API tests (Node test runner)
 npm run build        # production build; every page must prerender as static
 npm run check        # all of the above except build
 ```
+
+**Design guard and unslop:** the page was polished with the
+[unslop](https://github.com/heydamir/unslop) skill by Damir Sokolovsky (@heydamir, CC BY 4.0),
+installed at `.claude/skills/unslop` in this repo; ask Claude to "unslop" a screen to run it.
+`check:design` keeps its rules in force: no weights above 600, no squeezed letters under 40px,
+spacing on a 4px grid, no hover zoom, `transition-all`, looping animation, gradients or emoji.
 
 **Copy guard:** patient-facing text must sell outcomes, not technology. `check:copy` fails if
 any page text or clinic config says "AI", "agent", "chatbot", "bot", "dashboard", "automation"

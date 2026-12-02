@@ -10,7 +10,7 @@ export interface DemoLink {
 export function DemoBar({ links }: { links: DemoLink[] }) {
   return (
     <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3">
-      <p className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-frame-muted">
+      <p className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-frame-muted">
         [DEMO DATA]
         <span className="hidden font-normal min-[420px]:inline"> Sample clinic</span>
         <span className="hidden font-normal md:inline">. Names, photos, prices and numbers are placeholders.</span>
@@ -23,8 +23,8 @@ export function DemoBar({ links }: { links: DemoLink[] }) {
             aria-current={link.active ? "page" : undefined}
             className={
               link.active
-                ? "rounded-full bg-accent px-3.5 py-1.5 text-sm font-bold text-accent-ink"
-                : "rounded-full px-3.5 py-1.5 text-sm text-frame-muted hover:text-frame-fg"
+                ? "rounded-full bg-frame-fg px-4 py-1.5 text-sm font-medium text-frame"
+                : "rounded-full px-4 py-1.5 text-sm text-frame-muted transition-colors hover:text-frame-fg"
             }
           >
             {link.label}

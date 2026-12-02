@@ -15,14 +15,14 @@ describe("colour contrast", () => {
   it("both demo themes pass AA on the light cards and the dark frame", () => {
     for (const id of ["demo-dental", "demo-medspa"]) {
       const t = getClient(id).theme;
-      const { glow, field } = derivedColors(t);
+      const { field } = derivedColors(t);
       for (const [fg, bg, label] of [
         [t.text, t.canvas, "text on page"],
         [t.text, t.card, "text on card"],
         [t.muted, t.card, "muted on card"],
         [t.muted, t.raised, "muted on chips"],
         [t.frameText, t.frame, "frame text"],
-        [t.frameMuted, glow, "frame muted on glow"],
+        [t.frameMuted, t.frame, "frame muted text"],
         [t.accent, t.frame, "highlight on frame"],
         [t.accentInk, t.accent, "text on highlight pills"],
       ]) {

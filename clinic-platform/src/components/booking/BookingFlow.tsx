@@ -167,9 +167,9 @@ export function BookingFlow(props: BookingFlowProps) {
     if (!service || !date || !windowId) return;
 
     const errors: FieldErrors = {};
-    if (name.trim().length < 2) errors.name = ["Enter your name."];
+    if (name.trim().length < 2) errors.name = ["Enter your name"];
     if (!normalizePhone(phone, locale)) errors.phone = [phoneError(locale)];
-    if (!consent) errors.consent = ["Tick the box so we can message you about this booking."];
+    if (!consent) errors.consent = ["Tick the box so we can message you about this booking"];
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length) return;
@@ -226,21 +226,21 @@ export function BookingFlow(props: BookingFlowProps) {
       id="book"
       ref={cardRef}
       aria-label="Book a visit"
-      className="scroll-mt-4 rounded-[1.75rem] border border-line bg-card shadow-[0_24px_50px_-30px_rgb(0_0_0/0.35)]"
+      className="scroll-mt-4 rounded-[20px] border border-line bg-card shadow-[0_8px_24px_rgb(0_0_0/0.06)]"
     >
       <header className="flex items-center justify-between gap-3 px-5 pt-5">
-        <p className="text-lg font-bold">{step === 3 ? "Request sent" : "Your appointment"}</p>
+        <p className="text-lg font-medium">{step === 3 ? "Request sent" : "Your appointment"}</p>
         {step < 3 ? (
-          <p className="rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-ink" aria-live="polite">
+          <p className="text-sm text-muted tabular-nums" aria-live="polite">
             Step {step + 1} of {STEP_COUNT}
           </p>
         ) : (
-          <span className="grid size-8 place-items-center rounded-full bg-accent text-accent-ink">
+          <span className="grid size-8 place-items-center rounded-full bg-fg text-card">
             <CheckIcon className="size-4" />
           </span>
         )}
       </header>
-      <div aria-hidden="true" className="mt-3 flex gap-1.5 px-5">
+      <div aria-hidden="true" className="mt-3 flex gap-2 px-5">
         {[0, 1, 2].map((i) => (
           <span
             key={i}
@@ -271,16 +271,16 @@ export function BookingFlow(props: BookingFlowProps) {
           <button
             type="button"
             onClick={() => goTo((step - 1) as Step)}
-            className="-ml-1 mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-bold text-fg hover:bg-raised"
+            className="-ml-1 mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-fg hover:bg-raised"
           >
             <BackIcon /> Back
           </button>
         )}
 
         {formError && step < 3 && (
-          <p role="alert" className="mb-4 rounded-2xl border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
+          <p role="alert" className="mb-4 rounded-[10px] border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
             {formError}{" "}
-            <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold underline">
+            <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-medium underline">
               Message us on WhatsApp
             </a>
           </p>
@@ -288,7 +288,7 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 0 && (
           <div key="step-0">
-            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-medium outline-none">
               What would you like to book?
             </h2>
             <ul className="mt-4 space-y-2">
@@ -299,21 +299,21 @@ export function BookingFlow(props: BookingFlowProps) {
                       <LazyPhoto
                         src={s.image}
                         sizes="56px"
-                        wrapperClassName="relative size-14 shrink-0 rounded-xl bg-line"
+                        wrapperClassName="relative size-14 shrink-0 rounded-md bg-line"
                       />
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block leading-snug font-bold break-words">{s.name}</span>
+                      <span className="block leading-snug font-medium break-words">{s.name}</span>
                       <span className="mt-1 flex items-end justify-between gap-3 text-sm">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="text-muted group-aria-pressed:text-accent-ink">{s.duration}</span>
                           {voucher?.serviceId === s.id && (
-                            <span className="rounded-full bg-accent px-2 text-xs font-bold text-accent-ink group-aria-pressed:bg-accent-ink group-aria-pressed:text-accent">
+                            <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink group-aria-pressed:bg-accent-ink group-aria-pressed:text-accent">
                               {voucher.headline}
                             </span>
                           )}
                         </span>
-                        <span className="shrink-0 text-base font-bold tabular-nums">{s.priceLabel}</span>
+                        <span className="shrink-0 text-base font-medium tabular-nums">{s.priceLabel}</span>
                       </span>
                     </span>
                   </OptionButton>
@@ -324,7 +324,7 @@ export function BookingFlow(props: BookingFlowProps) {
               Not sure what you need?{" "}
               <a
                 href={whatsappLink(props.whatsapp, `Hi ${clinicName}, I'm not sure which treatment I need.`)}
-                className="font-bold text-fg underline underline-offset-4 hover:no-underline"
+                className="font-medium text-fg underline underline-offset-4 hover:no-underline"
               >
                 Ask us on WhatsApp
               </a>
@@ -334,13 +334,13 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 1 && (
           <div key="step-1">
-            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-medium outline-none">
               When suits you?
             </h2>
             {days.length === 0 ? (
               <p className="mt-3">
                 No online times this week.{" "}
-                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold text-fg underline">
+                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-medium text-fg underline">
                   Message us on WhatsApp
                 </a>{" "}
                 and we&apos;ll find you a slot.
@@ -356,12 +356,12 @@ export function BookingFlow(props: BookingFlowProps) {
                 </div>
                 {day && (
                   <div role="group" aria-label="Time of day" className="mt-5">
-                    <p className="text-sm font-bold text-muted">Time of day</p>
+                    <p className="text-sm font-medium text-muted">Time of day</p>
                     <ul className="mt-2 space-y-2">
                       {day.windows.map((w) => (
                         <li key={w.id}>
                           <OptionButton selected={windowId === w.id} onClick={() => chooseWindow(w.id)}>
-                            <span className="font-bold">{w.label}</span>
+                            <span className="font-medium">{w.label}</span>
                             <span className="tabular-nums text-muted group-aria-pressed:text-accent-ink">{w.range}</span>
                           </OptionButton>
                         </li>
@@ -369,7 +369,7 @@ export function BookingFlow(props: BookingFlowProps) {
                     </ul>
                   </div>
                 )}
-                <p className="mt-4 text-sm text-muted">We&apos;ll confirm the exact time with you.</p>
+                <p className="mt-4 text-sm text-muted">We&apos;ll confirm the exact time with you</p>
               </>
             )}
           </div>
@@ -377,7 +377,7 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 2 && (
           <form key="step-2" onSubmit={submit} noValidate>
-            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-medium outline-none">
               Where should we confirm your visit?
             </h2>
 
@@ -445,7 +445,7 @@ export function BookingFlow(props: BookingFlowProps) {
                 </span>
               </label>
               {fieldErrors.consent && (
-                <p id="book-consent-error" className="mt-1.5 text-sm font-bold text-danger">
+                <p id="book-consent-error" className="mt-2 text-sm font-medium text-danger">
                   {fieldErrors.consent[0]}
                 </p>
               )}
@@ -454,12 +454,12 @@ export function BookingFlow(props: BookingFlowProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-6 h-14 w-full rounded-full bg-accent px-5 text-lg font-bold text-accent-ink ring-1 ring-fg/10 transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:opacity-60"
+              className="mt-6 h-14 w-full rounded-full bg-accent px-5 text-lg font-medium text-accent-ink ring-1 ring-fg/10 transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
             >
               {submitting ? "Sending request…" : "Request appointment"}
             </button>
             <p className="mt-3 text-sm text-muted">
-              We only use your details for this booking.{" "}
+              We only use your details for this booking{" "}
               <a href="#privacy" className="text-fg underline underline-offset-4">
                 How we use your details
               </a>
@@ -469,14 +469,14 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 3 && (
           <div key="step-3">
-            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
-              Thanks{name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ""}. We&apos;ve got your request.
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-medium outline-none">
+              We&apos;ve got your request{name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ""}
             </h2>
             <p className="mt-2 text-muted">{props.replyPromise}</p>
             {channel === "whatsapp" && (
               <a
                 href={whatsappLink(props.whatsapp, confirmMessage)}
-                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-lg font-bold text-accent-ink hover:opacity-95"
+                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-lg font-medium text-accent-ink hover:opacity-95"
               >
                 <WhatsAppIcon /> Message us on WhatsApp
               </a>
@@ -484,7 +484,7 @@ export function BookingFlow(props: BookingFlowProps) {
             <button
               type="button"
               onClick={startAgain}
-              className="mt-3 h-12 w-full rounded-full border border-field px-5 font-bold text-fg hover:bg-raised"
+              className="mt-3 h-12 w-full rounded-full border border-field px-5 font-medium text-fg hover:bg-raised"
             >
               Book another visit
             </button>
@@ -510,21 +510,21 @@ function CardLine({
 }) {
   const content = value ? (
     <span key={value} className="ink-in inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className={strong ? "rounded-full bg-accent px-2.5 py-0.5 font-extrabold tracking-wide text-accent-ink" : "font-bold"}>{value}</span>
-      {extra && <span className="rounded-full bg-accent px-2 text-xs font-bold text-accent-ink">{extra}</span>}
+      <span className={strong ? "rounded-md bg-accent px-2 py-0.5 font-medium tracking-wide text-accent-ink" : "font-medium"}>{value}</span>
+      {extra && <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">{extra}</span>}
     </span>
   ) : (
     <span className="sr-only">Not chosen yet</span>
   );
   return (
-    <div className={`${value ? "flex" : "hidden sm:flex"} min-h-12 items-end gap-3 border-b border-line py-2.5`}>
+    <div className={`${value ? "flex" : "hidden sm:flex"} min-h-12 items-end gap-3 border-b border-line py-3`}>
       <dt className="w-24 shrink-0 pb-px text-sm text-muted">{label}</dt>
       <dd className="min-w-0 flex-1 leading-snug">{content}</dd>
       {onEdit && value && (
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 rounded-full px-2 pb-px text-sm font-bold text-fg underline underline-offset-4 hover:no-underline"
+          className="shrink-0 rounded-full px-2 pb-px text-sm font-medium text-fg underline underline-offset-4 hover:no-underline"
           aria-label={`Change ${label.toLowerCase()}`}
         >
           Change
@@ -548,7 +548,7 @@ function OptionButton({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
+      className={`group flex min-h-14 w-full items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-left transition-colors ${
         selected
           ? "border-fg bg-accent text-accent-ink"
           : "border-line bg-raised hover:border-field"
@@ -573,7 +573,7 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-11 rounded-full border px-4 text-[0.9375rem] font-bold transition-colors ${
+      className={`min-h-11 rounded-full border px-4 text-[0.9375rem] font-medium transition-colors ${
         selected ? "border-fg bg-accent text-accent-ink" : "border-line bg-raised hover:border-field"
       }`}
     >
@@ -595,12 +595,12 @@ function Field({
 }) {
   return (
     <div className="mt-5">
-      <label htmlFor={id} className="block font-bold">
+      <label htmlFor={id} className="block font-medium">
         {label}
       </label>
       <div className="mt-2">{children}</div>
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm font-bold text-danger">
+        <p id={`${id}-error`} className="mt-2 text-sm font-medium text-danger">
           {error}
         </p>
       )}
@@ -609,7 +609,7 @@ function Field({
 }
 
 function inputClass(invalid: boolean): string {
-  return `h-14 w-full rounded-2xl border bg-card px-4 text-lg text-fg placeholder:text-muted/80 ${
+  return `h-14 w-full rounded-[10px] border bg-card px-4 text-lg text-fg placeholder:text-muted/80 ${
     invalid ? "border-danger" : "border-field focus:border-fg"
   }`;
 }
