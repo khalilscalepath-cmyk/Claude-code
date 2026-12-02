@@ -46,6 +46,14 @@ The shape of a clinic (locale `NG | US`, currency `NGN | USD`, primary channel
 `src/config/client.config.ts`. A mistake in a clinic file stops the build with the exact field,
 so a broken page never goes live. Full call script: SOP 5 in [docs/SOPs.md](docs/SOPs.md).
 
+**Look:** a dark theme with one accent colour per clinic (`theme` in the clinic file: page
+background, card, text, muted text, accent, accent text, and the clinic's own colour for the
+headline glow). Every text colour is checked against the surfaces it sits on (WCAG AA, 4.5:1)
+and form borders against the card (3:1), so a colour swap on a co-build call can't make the
+page hard to read: the build fails and names the colour pair. Optional `clinic.heroImage`
+puts the clinic's own photo behind the headline; until then a dark gradient is used. Never use
+stock photos.
+
 ## Environment variables
 
 All optional; see [.env.example](.env.example). `CLIENT_ID` picks the clinic. `DATABASE_URL`

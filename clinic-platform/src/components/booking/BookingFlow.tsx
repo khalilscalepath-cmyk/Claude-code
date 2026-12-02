@@ -223,21 +223,31 @@ export function BookingFlow(props: BookingFlowProps) {
       id="book"
       ref={cardRef}
       aria-label="Book a visit"
-      className="scroll-mt-4 overflow-hidden rounded-[1.25rem] border border-line bg-card shadow-[0_18px_40px_-24px_color-mix(in_oklab,var(--ink)_45%,transparent)]"
+      className="scroll-mt-4 rounded-[1.75rem] border border-line bg-card shadow-[0_24px_60px_-30px_rgb(0_0_0/0.9)]"
     >
-      <header className="flex items-center justify-between gap-3 bg-brand px-5 py-3 text-white">
-        <p className="font-bold">{step === 3 ? "Request sent" : "Your appointment"}</p>
+      <header className="flex items-center justify-between gap-3 px-5 pt-5">
+        <p className="text-lg font-bold">{step === 3 ? "Request sent" : "Your appointment"}</p>
         {step < 3 ? (
-          <p className="text-sm opacity-90" aria-live="polite">
+          <p className="rounded-full bg-raised px-3 py-1 text-sm text-muted" aria-live="polite">
             Step {step + 1} of {STEP_COUNT}
           </p>
         ) : (
-          <CheckIcon className="size-5" />
+          <span className="grid size-8 place-items-center rounded-full bg-accent text-accent-ink">
+            <CheckIcon className="size-4" />
+          </span>
         )}
       </header>
+      <div aria-hidden="true" className="mt-3 flex gap-1.5 px-5">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`h-1 flex-1 rounded-full transition-colors ${i <= Math.min(step, 2) || step === 3 ? "bg-accent" : "bg-raised"}`}
+          />
+        ))}
+      </div>
 
       {/* The appointment card: answers are written onto these lines. */}
-      <dl className="px-5 sm:pt-1.5">
+      <dl className="px-5 pt-1 sm:pt-2">
         <CardLine
           label="Treatment"
           value={service ? service.name : ""}
@@ -253,19 +263,19 @@ export function BookingFlow(props: BookingFlowProps) {
         {reference && <CardLine label="Reference" value={reference} strong />}
       </dl>
 
-      <div className="px-5 pt-4 pb-5">
+      <div className="px-5 pt-5 pb-5">
         {step > 0 && step < 3 && (
           <button
             type="button"
             onClick={() => goTo((step - 1) as Step)}
-            className="-ml-1 mb-2 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-bold text-brand hover:underline"
+            className="-ml-1 mb-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm font-bold text-accent hover:bg-raised"
           >
             <BackIcon /> Back
           </button>
         )}
 
         {formError && step < 3 && (
-          <p role="alert" className="mb-3 rounded-lg border border-red-700/25 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <p role="alert" className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
             {formError}{" "}
             <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold underline">
               Message us on WhatsApp
@@ -275,19 +285,19 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 0 && (
           <div key="step-0">
-            <h2 ref={headingRef} tabIndex={-1} className="text-xl leading-tight font-bold outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
               What would you like to book?
             </h2>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-4 space-y-2">
               {services.map((s) => (
                 <li key={s.id}>
                   <OptionButton selected={treatmentId === s.id} onClick={() => chooseTreatment(s.id)}>
                     <span className="min-w-0">
                       <span className="block leading-snug font-bold">{s.name}</span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm opacity-75">
-                        <span>{s.duration}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                        <span className="text-muted group-aria-pressed:text-accent-ink">{s.duration}</span>
                         {voucher?.serviceId === s.id && (
-                          <span className="rounded bg-voucher px-1.5 text-xs font-bold text-voucher-ink opacity-100">
+                          <span className="rounded-full bg-accent/15 px-2 text-xs font-bold text-accent group-aria-pressed:bg-accent-ink group-aria-pressed:text-accent">
                             {voucher.headline}
                           </span>
                         )}
@@ -298,11 +308,11 @@ export function BookingFlow(props: BookingFlowProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm">
+            <p className="mt-4 text-sm text-muted">
               Not sure what you need?{" "}
               <a
                 href={whatsappLink(props.whatsapp, `Hi ${clinicName}, I'm not sure which treatment I need.`)}
-                className="font-bold text-brand underline-offset-2 hover:underline"
+                className="font-bold text-accent underline-offset-4 hover:underline"
               >
                 Ask us on WhatsApp
               </a>
@@ -312,20 +322,20 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 1 && (
           <div key="step-1">
-            <h2 ref={headingRef} tabIndex={-1} className="text-xl leading-tight font-bold outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
               When suits you?
             </h2>
             {days.length === 0 ? (
               <p className="mt-3">
                 No online times this week.{" "}
-                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold text-brand underline">
+                <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-bold text-accent underline">
                   Message us on WhatsApp
                 </a>{" "}
                 and we&apos;ll find you a slot.
               </p>
             ) : (
               <>
-                <div role="group" aria-label="Day" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div role="group" aria-label="Day" className="mt-4 flex flex-wrap gap-2">
                   {days.map((d) => (
                     <Chip key={d.date} selected={date === d.date} onClick={() => chooseDay(d.date)}>
                       {dayLabel(d, locale)}
@@ -333,21 +343,21 @@ export function BookingFlow(props: BookingFlowProps) {
                   ))}
                 </div>
                 {day && (
-                  <div role="group" aria-label="Time of day" className="mt-4">
-                    <p className="text-sm font-bold">Time of day</p>
+                  <div role="group" aria-label="Time of day" className="mt-5">
+                    <p className="text-sm font-bold text-muted">Time of day</p>
                     <ul className="mt-2 space-y-2">
                       {day.windows.map((w) => (
                         <li key={w.id}>
                           <OptionButton selected={windowId === w.id} onClick={() => chooseWindow(w.id)}>
                             <span className="font-bold">{w.label}</span>
-                            <span className="tabular-nums opacity-80">{w.range}</span>
+                            <span className="tabular-nums text-muted group-aria-pressed:text-accent-ink">{w.range}</span>
                           </OptionButton>
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
-                <p className="mt-3 text-sm opacity-75">We&apos;ll confirm the exact time with you.</p>
+                <p className="mt-4 text-sm text-muted">We&apos;ll confirm the exact time with you.</p>
               </>
             )}
           </div>
@@ -355,7 +365,7 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 2 && (
           <form key="step-2" onSubmit={submit} noValidate>
-            <h2 ref={headingRef} tabIndex={-1} className="text-xl leading-tight font-bold outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
               Where should we confirm your visit?
             </h2>
 
@@ -402,7 +412,7 @@ export function BookingFlow(props: BookingFlowProps) {
               <input id="book-website" ref={honeypotRef} name="website" tabIndex={-1} autoComplete="off" />
             </div>
 
-            <div className="mt-4">
+            <div className="mt-5">
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
@@ -413,17 +423,17 @@ export function BookingFlow(props: BookingFlowProps) {
                   }}
                   aria-invalid={Boolean(fieldErrors.consent)}
                   aria-describedby={fieldErrors.consent ? "book-consent-error" : undefined}
-                  className="mt-1 size-5 shrink-0 accent-[var(--brand)]"
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
                 />
                 <span className="text-[0.9375rem] leading-snug">
                   {channel === "whatsapp"
                     ? "Message me on WhatsApp about this booking."
                     : "Text me about this booking."}{" "}
-                  Reply STOP any time to opt out.
+                  <span className="text-muted">Reply STOP any time to opt out.</span>
                 </span>
               </label>
               {fieldErrors.consent && (
-                <p id="book-consent-error" className="mt-1 text-sm font-bold text-red-800">
+                <p id="book-consent-error" className="mt-1.5 text-sm font-bold text-danger">
                   {fieldErrors.consent[0]}
                 </p>
               )}
@@ -432,13 +442,13 @@ export function BookingFlow(props: BookingFlowProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-5 w-full rounded-xl bg-brand px-5 py-3.5 text-lg font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+              className="mt-6 h-14 w-full rounded-full bg-accent px-5 text-lg font-bold text-accent-ink transition-[opacity,transform] hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
             >
               {submitting ? "Sending request…" : "Request appointment"}
             </button>
-            <p className="mt-2.5 text-sm opacity-75">
+            <p className="mt-3 text-sm text-muted">
               We only use your details for this booking.{" "}
-              <a href="#privacy" className="underline underline-offset-2">
+              <a href="#privacy" className="text-fg underline underline-offset-4">
                 How we use your details
               </a>
             </p>
@@ -447,14 +457,14 @@ export function BookingFlow(props: BookingFlowProps) {
 
         {step === 3 && (
           <div key="step-3">
-            <h2 ref={headingRef} tabIndex={-1} className="text-xl leading-tight font-bold outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.01em] outline-none">
               Thanks{name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ""}. We&apos;ve got your request.
             </h2>
-            <p className="mt-2">{props.replyPromise}</p>
+            <p className="mt-2 text-muted">{props.replyPromise}</p>
             {channel === "whatsapp" && (
               <a
                 href={whatsappLink(props.whatsapp, confirmMessage)}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-lg font-bold text-white hover:opacity-95"
+                className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-lg font-bold text-accent-ink hover:opacity-95"
               >
                 <WhatsAppIcon /> Message us on WhatsApp
               </a>
@@ -462,7 +472,7 @@ export function BookingFlow(props: BookingFlowProps) {
             <button
               type="button"
               onClick={startAgain}
-              className="mt-3 w-full rounded-xl border border-line px-5 py-3 font-bold text-brand hover:border-brand"
+              className="mt-3 h-12 w-full rounded-full border border-field px-5 font-bold text-fg hover:bg-raised"
             >
               Book another visit
             </button>
@@ -487,24 +497,22 @@ function CardLine({
   onEdit?: () => void;
 }) {
   const content = value ? (
-    <span key={value} className="ink-in inline-flex flex-wrap items-center gap-x-2">
-      <span className={strong ? "font-extrabold tracking-wide" : "font-bold"}>{value}</span>
-      {extra && (
-        <span className="rounded bg-voucher px-1.5 text-xs font-bold text-voucher-ink">{extra}</span>
-      )}
+    <span key={value} className="ink-in inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className={strong ? "font-extrabold tracking-wide text-accent" : "font-bold"}>{value}</span>
+      {extra && <span className="rounded-full bg-accent/15 px-2 text-xs font-bold text-accent">{extra}</span>}
     </span>
   ) : (
     <span className="sr-only">Not chosen yet</span>
   );
   return (
-    <div className={`${value ? "flex" : "hidden sm:flex"} min-h-11 items-end gap-3 border-b border-line py-2`}>
-      <dt className="w-24 shrink-0 pb-px text-sm text-ink/75">{label}</dt>
+    <div className={`${value ? "flex" : "hidden sm:flex"} min-h-12 items-end gap-3 border-b border-line py-2.5`}>
+      <dt className="w-24 shrink-0 pb-px text-sm text-muted">{label}</dt>
       <dd className="min-w-0 flex-1 leading-snug">{content}</dd>
       {onEdit && value && (
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 pb-px text-sm font-bold text-brand underline underline-offset-2 hover:no-underline"
+          className="shrink-0 rounded-full px-2 pb-px text-sm font-bold text-accent underline underline-offset-4 hover:no-underline"
           aria-label={`Change ${label.toLowerCase()}`}
         >
           Change
@@ -528,10 +536,10 @@ function OptionButton({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+      className={`group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors ${
         selected
-          ? "border-brand bg-brand text-white"
-          : "border-line bg-card hover:border-brand hover:bg-surface/60"
+          ? "border-accent bg-accent text-accent-ink"
+          : "border-line bg-raised hover:border-field"
       }`}
     >
       {children}
@@ -553,8 +561,8 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`min-h-12 rounded-xl border px-2 py-2 text-[0.9375rem] font-bold transition-colors ${
-        selected ? "border-brand bg-brand text-white" : "border-line bg-card hover:border-brand"
+      className={`min-h-11 rounded-full border px-4 text-[0.9375rem] font-bold transition-colors ${
+        selected ? "border-accent bg-accent text-accent-ink" : "border-line bg-raised hover:border-field"
       }`}
     >
       {children}
@@ -574,13 +582,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-4">
+    <div className="mt-5">
       <label htmlFor={id} className="block font-bold">
         {label}
       </label>
-      <div className="mt-1.5">{children}</div>
+      <div className="mt-2">{children}</div>
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm font-bold text-red-800">
+        <p id={`${id}-error`} className="mt-1.5 text-sm font-bold text-danger">
           {error}
         </p>
       )}
@@ -589,7 +597,7 @@ function Field({
 }
 
 function inputClass(invalid: boolean): string {
-  return `w-full rounded-xl border bg-white px-4 py-3 text-lg placeholder:text-ink/35 ${
-    invalid ? "border-red-700" : "border-line focus:border-brand"
+  return `h-14 w-full rounded-2xl border bg-raised px-4 text-lg text-fg placeholder:text-muted/70 ${
+    invalid ? "border-danger" : "border-field focus:border-accent"
   }`;
 }

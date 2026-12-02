@@ -18,6 +18,7 @@
  * instead of breaking the live page.
  */
 import { z } from "zod";
+import { contrastRatio, derivedColors } from "@/lib/contrast";
 import { clientRegistry } from "./clients";
 
 const hexColor = z
@@ -83,18 +84,38 @@ export const clientConfigSchema = z
       googleReviewCount: z.number().int().nonnegative().optional(),
       /** Optional logo in /public, e.g. "/clients/bright-smile/logo.svg". Initials are used when absent. */
       logo: z.object({ src: z.string(), alt: z.string() }).optional(),
+      /**
+       * Optional photo for the top of the page, in /public (e.g. "/clients/bright-smile/hero.jpg").
+       * Use the clinic's own photo only, never stock. Without one, a dark gradient is shown.
+       */
+      heroImage: z.object({ src: z.string().startsWith("/"), alt: z.string().min(3) }).optional(),
       /** Who patients contact about their data (NDPA 2023 / privacy questions). */
       privacyContact: z.string().min(3),
     }),
 
+    /**
+     * Dark theme. Every text colour is checked against the surfaces it sits on
+     * (WCAG AA 4.5:1), so a clinic's colours can't make the page hard to read.
+     */
     theme: z.object({
-      brand: hexColor,
-      ink: hexColor,
-      surface: hexColor,
+      /** Page background, near-black (#08080A to #141418). */
+      background: hexColor,
+      /** Cards: booking card, price list, FAQs. */
       card: hexColor,
+      /** Buttons and fields sitting on a card. */
+      raised: hexColor,
+      /** Hairline borders and dividers (decorative). */
       line: hexColor,
-      voucher: hexColor,
-      voucherInk: hexColor,
+      /** Main text. */
+      text: hexColor,
+      /** Secondary text: durations, labels, notes. */
+      muted: hexColor,
+      /** Primary actions and active pills, e.g. lime or amber-gold. */
+      accent: hexColor,
+      /** Text on accent buttons. */
+      accentInk: hexColor,
+      /** The clinic's own colour, used for the glow behind the headline. */
+      brand: hexColor,
     }),
 
     copy: z.object({
@@ -147,6 +168,37 @@ export const clientConfigSchema = z
     }
     if (c.locale === "US" && c.currency !== "USD") {
       ctx.addIssue({ code: "custom", path: ["currency"], message: 'US clinics use "USD"' });
+    }
+    const t = c.theme;
+    const { glow, field } = derivedColors(t);
+    const checks: [string, string, string, number][] = [
+      ["text", t.text, "background", 4.5],
+      ["text", t.text, "card", 4.5],
+      ["text", t.text, "raised", 4.5],
+      ["muted", t.muted, "background", 4.5],
+      ["muted", t.muted, "card", 4.5],
+      ["muted", t.muted, "raised", 4.5],
+      ["accent", t.accent, "background", 4.5],
+      ["accent", t.accent, "card", 4.5],
+      ["accentInk", t.accentInk, "accent", 4.5],
+      ["text", t.text, "brand", 4.5],
+    ];
+    const surfaces: Record<string, string> = { background: t.background, card: t.card, raised: t.raised, accent: t.accent, brand: t.brand };
+    for (const [fg, fgHex, bg, min] of checks) {
+      const ratio = contrastRatio(fgHex, surfaces[bg]);
+      if (ratio < min) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["theme", fg],
+          message: `theme.${fg} on theme.${bg} has contrast ${ratio.toFixed(2)}:1; it needs at least ${min}:1 to be readable`,
+        });
+      }
+    }
+    if (contrastRatio(t.muted, glow) < 4.5) {
+      ctx.addIssue({ code: "custom", path: ["theme", "brand"], message: "theme.brand is too light: secondary text over the headline glow drops below 4.5:1" });
+    }
+    if (contrastRatio(field, t.card) < 3) {
+      ctx.addIssue({ code: "custom", path: ["theme", "muted"], message: "Form field borders need 3:1 against the card; make theme.muted lighter" });
     }
     if (Object.values(c.hours).every((h) => h === null)) {
       ctx.addIssue({ code: "custom", path: ["hours"], message: "Clinic must open at least one day" });

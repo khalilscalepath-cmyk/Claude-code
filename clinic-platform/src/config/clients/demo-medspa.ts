@@ -31,13 +31,15 @@ export const demoMedspa = {
   },
 
   theme: {
-    brand: "#6E2A4A", // plum
-    ink: "#341626",
-    surface: "#F8EEF1", // blush
-    card: "#FFFFFF",
-    line: "#EAD3DB",
-    voucher: "#F7C6AE", // peach
-    voucherInk: "#3A1408",
+    background: "#0A0809",
+    card: "#161214",
+    raised: "#1F191C",
+    line: "#30272B",
+    text: "#F7F3F4",
+    muted: "#B3A6AC",
+    accent: "#F2B640", // amber-gold
+    accentInk: "#150D02",
+    brand: "#5E2342", // plum
   },
 
   copy: {

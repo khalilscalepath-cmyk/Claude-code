@@ -1,9 +1,10 @@
+import Image from "next/image";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { DemoBar, type DemoLink } from "@/components/DemoBar";
 import { DemoTag } from "@/components/DemoTag";
 import { PhoneIcon, PinIcon, StarIcon, WhatsAppIcon } from "@/components/icons";
+import { OfferCard } from "@/components/OfferCard";
 import { StickyBookBar } from "@/components/StickyBookBar";
-import { Voucher } from "@/components/Voucher";
 import type { ClientConfig } from "@/config/client.config";
 import { priceLabel } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
@@ -37,6 +38,14 @@ function durationLabel(minutes: number): string {
   return m ? `${h} hr ${m} min` : `${h} hr`;
 }
 
+function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="text-[1.625rem] leading-tight font-extrabold tracking-[-0.02em]">
+      {children}
+    </h2>
+  );
+}
+
 /** The whole clinic landing page, built entirely from one client config. */
 export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLinks: DemoLink[] }) {
   const { clinic, copy, voucher } = client;
@@ -44,56 +53,99 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
   const whatsappHref = whatsappLink(clinic.whatsapp, `Hi ${clinic.name}, I'd like to book a visit.`);
 
   return (
-    <div style={themeStyle(client.theme)} className="min-h-dvh bg-surface pb-24 text-ink lg:pb-0">
+    <div style={themeStyle(client.theme)} className="min-h-dvh bg-canvas pb-28 text-fg lg:pb-0">
       {isDemo && <DemoBar links={demoLinks} />}
 
-      <div className="mx-auto max-w-6xl px-4 pt-3 sm:pt-6">
-        {voucher && <Voucher voucher={voucher} />}
-      </div>
-
-      <main className="mx-auto max-w-6xl px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16">
-        {/* Intro */}
-        <div className="pt-5 pb-5 sm:pt-6 sm:pb-6 lg:col-start-1 lg:pt-10">
-          <div className="flex items-center gap-3">
-            {clinic.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={clinic.logo.src} alt={clinic.logo.alt} className="h-11 w-auto" />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-lg font-extrabold tracking-tight text-white"
-              >
-                {initials(clinic.name)}
-              </span>
-            )}
-            <div className="leading-tight">
-              <p className="font-bold">{clinic.name}</p>
-              <p className="text-sm text-ink/70">{clinic.area}</p>
-            </div>
+      {/* Clinic header */}
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:py-5">
+        <div className="flex min-w-0 items-center gap-3">
+          {clinic.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={clinic.logo.src} alt={clinic.logo.alt} className="h-11 w-auto" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-[0.9375rem] font-extrabold tracking-tight text-accent-ink"
+            >
+              {initials(clinic.name)}
+            </span>
+          )}
+          <div className="min-w-0 leading-tight">
+            <p className="truncate font-bold">{clinic.name}</p>
+            <p className="truncate text-sm text-muted">{clinic.area}</p>
           </div>
+        </div>
+        {client.primaryChannel === "whatsapp" ? (
+          <a
+            href={whatsappHref}
+            aria-label={`Chat with ${clinic.name} on WhatsApp`}
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-fg hover:border-field"
+          >
+            <WhatsAppIcon />
+          </a>
+        ) : (
+          <a
+            href={telLink(clinic.phone)}
+            aria-label={`Call ${clinic.name}`}
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-fg hover:border-field"
+          >
+            <PhoneIcon />
+          </a>
+        )}
+      </header>
 
-          <h1 className="mt-4 text-[2rem] leading-[1.05] font-extrabold tracking-[-0.03em] sm:mt-6 sm:max-w-[16ch] sm:text-5xl lg:text-[3.75rem]">
-            {copy.headline}
-          </h1>
-          <p className="mt-3 max-w-[46ch] leading-relaxed text-ink/80 sm:mt-4 sm:text-lg">{copy.subheadline}</p>
+      <main className="mx-auto max-w-6xl px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10">
+        {/* Headline panel and offer */}
+        <div className="lg:col-start-1">
+          <section
+            aria-label={clinic.name}
+            className={`relative overflow-hidden rounded-[1.75rem] border border-line ${clinic.heroImage ? "bg-card" : "hero-surface"}`}
+          >
+            {clinic.heroImage && (
+              <>
+                <Image
+                  src={clinic.heroImage.src}
+                  alt={clinic.heroImage.alt}
+                  fill
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 1024px) 60vw, 100vw"
+                  className="object-cover"
+                />
+                <div aria-hidden="true" className="hero-shade absolute inset-0" />
+              </>
+            )}
+            <div className={`relative px-5 pb-6 sm:px-8 sm:pb-9 ${clinic.heroImage ? "pt-40 sm:pt-56" : "pt-6 sm:pt-10"}`}>
+              {clinic.googleRating && clinic.googleReviewCount ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas/70 px-3 py-1">
+                    <StarIcon className="size-4 text-accent" />
+                    <strong>{clinic.googleRating.toFixed(1)}</strong>
+                    <span className={clinic.heroImage ? "text-fg" : "text-muted"}>
+                      {clinic.googleReviewCount} Google reviews
+                    </span>
+                  </span>
+                  <DemoTag show={isDemo} />
+                </p>
+              ) : null}
+              <h1 className="mt-5 text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.6rem]">
+                {copy.headline}
+              </h1>
+              <p className={`mt-3 max-w-[44ch] leading-relaxed sm:mt-4 sm:text-lg ${clinic.heroImage ? "text-fg" : "text-muted"}`}>
+                {copy.subheadline}
+              </p>
+            </div>
+          </section>
 
-          {clinic.googleRating && clinic.googleReviewCount ? (
-            <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-[0.9375rem] sm:mt-4">
-              <span className="flex text-[#E8A400]" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <StarIcon key={i} />
-                ))}
-              </span>
-              <span>
-                <strong>{clinic.googleRating.toFixed(1)}</strong> from {clinic.googleReviewCount} Google reviews
-              </span>
-              <DemoTag show={isDemo} />
-            </p>
-          ) : null}
+          {voucher && (
+            <div className="mt-3">
+              <OfferCard voucher={voucher} />
+            </div>
+          )}
         </div>
 
-        {/* Booking card: right column on desktop, straight after the intro on phones */}
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-10">
+        {/* Booking card: right column on desktop, straight after the offer on phones */}
+        <div className="mt-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
           <div className="lg:sticky lg:top-6">
             <BookingFlow
               clientId={client.id}
@@ -117,29 +169,30 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
         <div className="lg:col-start-1">
           {/* Price list */}
-          <section aria-labelledby="prices" className="mt-12 lg:mt-6">
-            <h2 id="prices" className="text-2xl font-extrabold tracking-[-0.01em]">
-              Treatments and prices
-            </h2>
-            <ul className="mt-3 border-t-2 border-ink">
+          <section aria-labelledby="prices" className="mt-12 lg:mt-10">
+            <SectionHeading id="prices">Treatments and prices</SectionHeading>
+            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
               {client.services.map((s) => (
-                <li key={s.id} className="border-b border-line">
-                  <a href={`#book:${s.id}`} className="group flex items-baseline justify-between gap-4 py-4">
+                <li key={s.id}>
+                  <a
+                    href={`#book:${s.id}`}
+                    className="group flex items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-raised"
+                  >
                     <span className="min-w-0">
-                      <span className="font-bold group-hover:underline group-hover:underline-offset-4">{s.name}</span>
+                      <span className="font-bold">{s.name}</span>
                       {s.description && (
-                        <span className="mt-0.5 block text-[0.9375rem] leading-snug text-ink/70">{s.description}</span>
+                        <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">{s.description}</span>
                       )}
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block font-bold tabular-nums">{priceLabel(s, client.currency)}</span>
-                      <span className="block text-sm text-ink/75">{durationLabel(s.durationMinutes)}</span>
+                      <span className="block text-sm text-muted">{durationLabel(s.durationMinutes)}</span>
                     </span>
                   </a>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-sm text-ink/70">
+            <p className="mt-3 text-sm text-muted">
               You&apos;ll always know the full price before treatment starts.
               <DemoTag show={isDemo} />
             </p>
@@ -147,47 +200,45 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
           {/* Visit */}
           <section aria-labelledby="visit" className="mt-12">
-            <h2 id="visit" className="text-2xl font-extrabold tracking-[-0.01em]">
-              Visit us
-            </h2>
-            <div className="mt-4 grid gap-8 sm:grid-cols-2">
-              <div className="space-y-3">
-                <p className="flex gap-2.5">
-                  <PinIcon className="mt-0.5 size-5 shrink-0 text-brand" />
+            <SectionHeading id="visit">Visit us</SectionHeading>
+            <div className="mt-4 grid gap-6 rounded-[1.5rem] border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
+              <div className="space-y-3.5">
+                <p className="flex gap-3">
+                  <PinIcon className="mt-0.5 size-5 shrink-0 text-accent" />
                   <span>
                     {clinic.address}
                     <DemoTag show={isDemo} />
-                    <a href={clinic.mapsUrl} className="mt-1 block font-bold text-brand underline-offset-2 hover:underline">
+                    <a href={clinic.mapsUrl} className="mt-1 block font-bold text-accent underline-offset-4 hover:underline">
                       Get directions
                     </a>
                   </span>
                 </p>
-                <p className="flex gap-2.5">
-                  <PhoneIcon className="mt-0.5 size-5 shrink-0 text-brand" />
-                  <a href={telLink(clinic.phone)} className="font-bold underline-offset-2 hover:underline">
+                <p className="flex gap-3">
+                  <PhoneIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+                  <a href={telLink(clinic.phone)} className="font-bold underline-offset-4 hover:underline">
                     {formatPhone(clinic.phone)}
                   </a>
                 </p>
                 {client.primaryChannel === "whatsapp" && (
-                  <p className="flex gap-2.5">
-                    <WhatsAppIcon className="mt-0.5 size-5 shrink-0 text-brand" />
-                    <a href={whatsappHref} className="font-bold underline-offset-2 hover:underline">
+                  <p className="flex gap-3">
+                    <WhatsAppIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+                    <a href={whatsappHref} className="font-bold underline-offset-4 hover:underline">
                       Chat on WhatsApp
                     </a>
                   </p>
                 )}
               </div>
-              <table className="w-full max-w-xs text-[0.9375rem]">
+              <table className="w-full text-[0.9375rem]">
                 <caption className="sr-only">Opening hours</caption>
                 <tbody>
                   {DAY_NAMES.map(({ key, label }) => {
                     const h = client.hours[key];
                     return (
-                      <tr key={key} className="border-b border-line/70 last:border-0">
-                        <th scope="row" className="py-1.5 pr-4 text-left font-normal">
+                      <tr key={key} className="border-b border-line last:border-0">
+                        <th scope="row" className="py-2 pr-4 text-left font-normal text-muted">
                           {label}
                         </th>
-                        <td className={`py-1.5 text-right tabular-nums ${h ? "" : "text-ink/75"}`}>
+                        <td className={`py-2 text-right tabular-nums ${h ? "font-bold" : "text-muted"}`}>
                           {h ? `${formatClock(toMinutes(h.open))}–${formatClock(toMinutes(h.close))}` : "Closed"}
                         </td>
                       </tr>
@@ -201,19 +252,20 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
           {/* FAQ */}
           {client.faqs.length > 0 && (
             <section aria-labelledby="faq" className="mt-12">
-              <h2 id="faq" className="text-2xl font-extrabold tracking-[-0.01em]">
-                Questions
-              </h2>
-              <div className="mt-3 border-t-2 border-ink">
+              <SectionHeading id="faq">Questions</SectionHeading>
+              <div className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
                 {client.faqs.map((f) => (
-                  <details key={f.q} className="group border-b border-line">
-                    <summary className="flex cursor-pointer items-center justify-between gap-4 py-4 font-bold">
+                  <details key={f.q} className="group">
+                    <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-bold">
                       {f.q}
-                      <span aria-hidden="true" className="text-2xl leading-none font-normal text-brand transition-transform group-open:rotate-45">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xl leading-none font-normal text-accent transition-transform group-open:rotate-45"
+                      >
                         +
                       </span>
                     </summary>
-                    <p className="max-w-[60ch] pb-4 text-ink/80">{f.a}</p>
+                    <p className="max-w-[60ch] px-5 pb-5 text-muted">{f.a}</p>
                   </details>
                 ))}
               </div>
@@ -223,9 +275,9 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
       </main>
 
       <footer className="mt-16 border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-8 text-[0.9375rem] text-ink/75">
+        <div className="mx-auto max-w-6xl px-4 py-8 text-[0.9375rem] text-muted">
           <details id="privacy" className="max-w-[65ch]">
-            <summary className="cursor-pointer font-bold text-ink underline-offset-2 hover:underline">
+            <summary className="cursor-pointer font-bold text-fg underline-offset-4 hover:underline">
               How we use your details
             </summary>
             <div className="mt-2 space-y-2">

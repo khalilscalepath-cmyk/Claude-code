@@ -31,13 +31,15 @@ export const demoDental = {
   },
 
   theme: {
-    brand: "#0E5A4F", // pine green
-    ink: "#12352F",
-    surface: "#EEF5F2", // enamel mint
-    card: "#FFFFFF",
-    line: "#CFE0DA",
-    voucher: "#FFD84D", // coupon yellow
-    voucherInk: "#2B2100",
+    background: "#08080A",
+    card: "#141418",
+    raised: "#1C1C22",
+    line: "#2A2A32",
+    text: "#F5F5F4",
+    muted: "#A6A6B0",
+    accent: "#D4F53C", // lime
+    accentInk: "#0B0B0C",
+    brand: "#0F5C50", // pine green
   },
 
   copy: {
