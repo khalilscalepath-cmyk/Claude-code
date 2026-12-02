@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* Clinic colours come from the client config as CSS variables (see src/lib/theme.ts). */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-voucher: var(--voucher);
+  --color-voucher-ink: var(--voucher-ink);
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Arial/Roboto resized to match Atkinson Hyperlegible Next's metrics
+   (measured from the font file: avg width 0.4402 em, ascent 984, descent 316). */
+@font-face {
+  font-family: "Atkinson Fallback";
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Helvetica");
+  size-adjust: 98.74%;
+  ascent-override: 99.66%;
+  descent-override: 32%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --brand: #0e5a4f;
+  --ink: #12352f;
+  --surface: #eef5f2;
+  --card: #ffffff;
+  --line: #cfe0da;
+  --voucher: #ffd84d;
+  --voucher-ink: #2b2100;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* A value written onto the appointment card. */
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+.ink-in {
+  animation: ink-in 220ms ease-out both;
+}
+
+/* Tear-off notches where the voucher stub meets the coupon. */
+.voucher-stub::before,
+.voucher-stub::after {
+  content: "";
+  position: absolute;
+  left: -0.8rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  background: var(--surface);
+}
+.voucher-stub::before {
+  top: -0.75rem;
+}
+.voucher-stub::after {
+  bottom: -0.75rem;
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

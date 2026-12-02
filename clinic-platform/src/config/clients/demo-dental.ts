@@ -1,0 +1,141 @@
+/**
+ * [DEMO DATA] Sample dental clinic used for the generic demo.
+ * Every name, number, price, address and rating in this file is a placeholder.
+ * Replace all of it with the clinic's real details during the co-build call.
+ */
+import type { ClientConfigInput } from "../client.config";
+
+export const demoDental = {
+  id: "demo-dental",
+  slug: "dental",
+  mode: "demo",
+  category: "dental",
+
+  locale: "NG",
+  currency: "NGN",
+  primaryChannel: "whatsapp",
+  timeZone: "Africa/Lagos",
+
+  clinic: {
+    name: "Bright Smile Dental", // [DEMO DATA]
+    shortName: "BSD", // [DEMO DATA]
+    area: "Wuse II, Abuja", // [DEMO DATA]
+    address: "00 Aminu Kano Crescent, Wuse II, Abuja", // [DEMO DATA]
+    phone: "+2348000000001", // [DEMO DATA]
+    whatsapp: "+2348000000001", // [DEMO DATA]
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Wuse+II+Abuja", // [DEMO DATA]
+    googleReviewUrl: "https://search.google.com/local/writereview?placeid=DEMO_DATA", // [DEMO DATA]
+    googleRating: 4.8, // [DEMO DATA]
+    googleReviewCount: 126, // [DEMO DATA]
+    privacyContact: "privacy@example.com", // [DEMO DATA]
+  },
+
+  theme: {
+    brand: "#0E5A4F", // pine green
+    ink: "#12352F",
+    surface: "#EEF5F2", // enamel mint
+    card: "#FFFFFF",
+    line: "#CFE0DA",
+    voucher: "#FFD84D", // coupon yellow
+    voucherInk: "#2B2100",
+  },
+
+  copy: {
+    headline: "Book your dental visit in under a minute.",
+    subheadline:
+      "Choose a treatment and a time that suits you. We'll confirm on WhatsApp, so there's no phone queue.",
+    replyPromise: "We confirm on WhatsApp within 5 minutes during opening hours.",
+    metaDescription:
+      "Book a check-up, cleaning, whitening or emergency visit in Wuse II, Abuja. Pick a time online and get confirmed on WhatsApp.",
+  },
+
+  voucher: {
+    headline: "₦10,000 off", // [DEMO DATA]
+    detail: "your first check-up, scale and polish",
+    terms: "New patients only. Book by 31 December.", // [DEMO DATA]
+    code: "SMILE10", // [DEMO DATA]
+    serviceId: "scale-polish",
+  },
+
+  // [DEMO DATA] prices
+  services: [
+    {
+      id: "scale-polish",
+      name: "Check-up, scale and polish",
+      price: 35000,
+      durationMinutes: 45,
+      description: "Exam, clean and polish, with advice on keeping your gums healthy.",
+    },
+    {
+      id: "whitening",
+      name: "Teeth whitening",
+      price: 150000,
+      priceFrom: true,
+      durationMinutes: 60,
+      description: "In-clinic whitening, with your shade checked before and after.",
+    },
+    {
+      id: "fillings",
+      name: "Tooth-coloured fillings",
+      price: 40000,
+      priceFrom: true,
+      durationMinutes: 45,
+      description: "Fix a cavity with a filling that matches your tooth.",
+    },
+    {
+      id: "toothache",
+      name: "Toothache or emergency visit",
+      price: 25000,
+      durationMinutes: 30,
+      description: "A same-week visit to find the cause and ease the pain.",
+    },
+    {
+      id: "aligners",
+      name: "Braces and clear aligners consult",
+      price: 20000,
+      durationMinutes: 30,
+      description: "See your options and the full price before you decide.",
+    },
+    {
+      id: "kids-checkup",
+      name: "Children's check-up",
+      price: 15000,
+      durationMinutes: 30,
+      description: "A gentle visit for ages 3 to 12.",
+    },
+  ],
+
+  // [DEMO DATA] opening hours (clinic local time)
+  hours: {
+    sun: null,
+    mon: { open: "08:00", close: "18:00" },
+    tue: { open: "08:00", close: "18:00" },
+    wed: { open: "08:00", close: "18:00" },
+    thu: { open: "08:00", close: "18:00" },
+    fri: { open: "08:00", close: "18:00" },
+    sat: { open: "09:00", close: "15:00" },
+  },
+
+  faqs: [
+    {
+      q: "How fast will you confirm my appointment?",
+      a: "We reply on WhatsApp within 5 minutes during opening hours with your exact time. Requests sent after hours are confirmed first thing the next morning.",
+    },
+    {
+      q: "Do you accept HMOs?",
+      a: "Yes, we work with several HMOs. Send your HMO name and ID number on WhatsApp and we'll check your cover before your visit.",
+    },
+    {
+      q: "How can I pay?",
+      a: "Bank transfer, card (POS) or cash at the clinic. We tell you the full price before any treatment starts.",
+    },
+    {
+      q: "Can I change or cancel my booking?",
+      a: "Yes. Reply to our WhatsApp message any time before your visit and we'll move it for you.",
+    },
+    {
+      q: "Is there parking?",
+      a: "Yes, there is free parking in front of the clinic.",
+    },
+  ],
+} satisfies ClientConfigInput;
