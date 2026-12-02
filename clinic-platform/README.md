@@ -52,9 +52,11 @@ checked against what it sits on (WCAG AA, 4.5:1) and form borders against the ca
 colour swap on a co-build call can't make the page hard to read: the build fails and names the
 colour pair.
 
-**Photos:** no stock photos. `clinic.heroImage` puts the clinic's own photo in the dark frame,
-and each treatment can have an `image` for its card and booking thumbnail. Without photos the
-page uses the frame and cream cards on their own, which also keeps first load fast.
+**Photos:** `clinic.heroImage` is the large photo at the top, and each treatment can have an
+`image` for its card, the photo strip and the booking thumbnail. The two demos use free Pexels
+photos as **[DEMO DATA]** (credits in [docs/demo-photo-credits.md](docs/demo-photo-credits.md));
+the build rejects them on any live clinic, which must use its own photos. Text never sits on a
+photo, so contrast stays checkable. Without photos, the page uses the dark frame and cream cards.
 
 ## Environment variables
 

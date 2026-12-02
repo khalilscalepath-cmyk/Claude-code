@@ -43,6 +43,9 @@ const localPhoto = z.object({
   alt: z.string().min(3),
 });
 
+/** Free-licence placeholder photos for the demo clinics only (docs/demo-photo-credits.md). */
+export const DEMO_PHOTO_PREFIX = "/demo-photos/";
+
 const serviceSchema = z.object({
   /** Stable id used in bookings and reports, e.g. "scale-polish". Never rename once live. */
   id: z.string().regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers and dashes"),
@@ -187,6 +190,24 @@ export const clientConfigSchema = z
     if (c.locale === "US" && c.currency !== "USD") {
       ctx.addIssue({ code: "custom", path: ["currency"], message: 'US clinics use "USD"' });
     }
+    // Demo photos are strangers from a photo library: never on a real clinic's page.
+    if (c.mode === "live") {
+      const photos = [
+        { path: ["clinic", "heroImage"], src: c.clinic.heroImage?.src },
+        { path: ["clinic", "logo"], src: c.clinic.logo?.src },
+        ...c.services.map((svc, i) => ({ path: ["services", i, "image"], src: svc.image?.src })),
+      ];
+      for (const photo of photos) {
+        if (photo.src?.startsWith(DEMO_PHOTO_PREFIX)) {
+          ctx.addIssue({
+            code: "custom",
+            path: photo.path,
+            message: "Demo photos can't be used on a live clinic page. Use the clinic's own photos.",
+          });
+        }
+      }
+    }
+
     const t = c.theme;
     const { glow, field } = derivedColors(t);
     const surfaces: Record<string, string> = {

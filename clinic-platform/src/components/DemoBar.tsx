@@ -13,7 +13,7 @@ export function DemoBar({ links }: { links: DemoLink[] }) {
       <p className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-frame-muted">
         [DEMO DATA]
         <span className="hidden font-normal min-[420px]:inline"> Sample clinic</span>
-        <span className="hidden font-normal md:inline">. Names, prices and numbers are placeholders.</span>
+        <span className="hidden font-normal md:inline">. Names, photos, prices and numbers are placeholders.</span>
       </p>
       <nav aria-label="Switch demo clinic" className="flex shrink-0 rounded-full border border-white/10 bg-white/[0.06] p-1">
         {links.map((link) => (

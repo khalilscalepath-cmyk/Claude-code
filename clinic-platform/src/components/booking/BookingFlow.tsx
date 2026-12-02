@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { LazyPhoto } from "@/components/LazyPhoto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackIcon, CheckIcon, WhatsAppIcon } from "@/components/icons";
 import { normalizePhone, phoneError, phonePlaceholder } from "@/lib/phone";
@@ -296,12 +296,10 @@ export function BookingFlow(props: BookingFlowProps) {
                 <li key={s.id}>
                   <OptionButton selected={treatmentId === s.id} onClick={() => chooseTreatment(s.id)}>
                     {s.image && (
-                      <Image
+                      <LazyPhoto
                         src={s.image}
-                        alt=""
-                        width={56}
-                        height={56}
-                        className="size-14 shrink-0 rounded-xl object-cover"
+                        sizes="56px"
+                        wrapperClassName="relative size-14 shrink-0 rounded-xl bg-line"
                       />
                     )}
                     <span className="min-w-0 flex-1">

@@ -83,15 +83,11 @@ body {
   outline-color: var(--accent);
 }
 
-/* Shade over a clinic's own photo in the frame so light text stays readable. */
-.hero-shade {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--frame) 55%, transparent) 0%,
-    color-mix(in oklab, var(--frame) 25%, transparent) 30%,
-    color-mix(in oklab, var(--frame) 80%, transparent) 62%,
-    var(--frame) 100%
-  );
+/* Sections below the first screen: the browser skips rendering them (and fetching their
+   photos) until the visitor scrolls near, so the top photo and headline load first. */
+.render-later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 details > summary {

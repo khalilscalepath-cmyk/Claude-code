@@ -2,6 +2,7 @@ import Image from "next/image";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { DemoBar, type DemoLink } from "@/components/DemoBar";
 import { DemoTag } from "@/components/DemoTag";
+import { LazyPhoto } from "@/components/LazyPhoto";
 import {
   CalendarIcon,
   ClockIcon,
@@ -77,6 +78,9 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
   }
   quickInfo.push({ icon: <CalendarIcon />, value: openDaysSummary(client.hours), label: "Open days" });
 
+  // Three small photos under the headline, from the treatments that have one.
+  const photoStrip = client.services.filter((svc) => svc.image).slice(0, 3);
+
   const lowest = Math.min(...client.services.map((s) => s.price).filter((p) => p > 0));
   const barOffer = voucher
     ? { title: voucher.headline, detail: voucher.detail }
@@ -86,21 +90,6 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
     <div style={themeStyle(client.theme)} className="min-h-dvh bg-canvas text-fg">
       {/* Dark frame: header, headline and quick facts */}
       <div className="frame-surface relative isolate overflow-hidden rounded-b-[2rem] text-frame-fg">
-        {clinic.heroImage && (
-          <>
-            <Image
-              src={clinic.heroImage.src}
-              alt={clinic.heroImage.alt}
-              fill
-              loading="eager"
-              fetchPriority="high"
-              sizes="100vw"
-              className="-z-10 object-cover"
-            />
-            <div aria-hidden="true" className="hero-shade absolute inset-0 -z-10" />
-          </>
-        )}
-
         {isDemo && <DemoBar links={demoLinks} />}
 
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:py-5">
@@ -133,13 +122,53 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
         </header>
 
         <div className="mx-auto max-w-6xl px-4 pt-3 pb-16 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-10 lg:pb-24">
-          <div>
+          {clinic.heroImage && (
+            <figure className="relative mb-6 h-[17rem] overflow-hidden rounded-[1.75rem] border border-white/10 sm:h-[22rem] lg:col-start-2 lg:row-start-1 lg:mb-0 lg:h-full lg:min-h-[26rem]">
+              <Image
+                src={clinic.heroImage.src}
+                alt={clinic.heroImage.alt}
+                fill
+                loading="eager"
+                fetchPriority="high"
+                quality={60}
+                sizes="(min-width: 1024px) 432px, calc(100vw - 32px)"
+                className="object-cover object-[50%_30%]"
+              />
+              {isDemo && (
+                <span className="absolute top-3 right-3 rounded-full bg-frame/85 px-2 py-0.5 text-[0.6875rem] font-bold text-frame-muted backdrop-blur">
+                  [DEMO DATA]
+                </span>
+              )}
+            </figure>
+          )}
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-center">
             <h1 className="text-[2.375rem] leading-[1.02] font-extrabold tracking-[-0.035em] sm:max-w-[15ch] sm:text-5xl lg:text-[3.75rem]">
               {copy.headline}
             </h1>
             <p className="mt-3 max-w-[44ch] leading-relaxed text-frame-muted sm:mt-4 sm:text-lg">{copy.subheadline}</p>
 
-            <dl className="mt-6 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.05] py-3 sm:max-w-lg">
+            {photoStrip.length === 3 && (
+              <ul className="mt-6 grid max-w-lg grid-cols-3 gap-2" aria-label="Popular treatments">
+                {photoStrip.map((svc, i) => (
+                  <li key={svc.id}>
+                    <a
+                      href={i < 2 ? `#book:${svc.id}` : "#prices"}
+                      aria-label={i < 2 ? `Book ${svc.name}` : `See all ${client.services.length} treatments`}
+                      className="on-frame relative block aspect-[4/3] overflow-hidden rounded-2xl border border-white/15"
+                    >
+                      <LazyPhoto src={svc.image!.src} sizes="160px" rootMargin="0px" wrapperClassName="absolute inset-0 bg-white/10" />
+                      {i === 2 && client.services.length > 3 && (
+                        <span className="absolute inset-0 grid place-items-center bg-black/55 text-lg font-extrabold text-white">
+                          +{client.services.length - 2}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <dl className={`${photoStrip.length === 3 ? "mt-3" : "mt-6"} grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.05] py-3 sm:max-w-lg`}>
               {quickInfo.map((item) => (
                 <div key={item.label} className="flex flex-col items-center px-2 text-center">
                   <dt className="order-2 mt-0.5 text-xs text-frame-muted">{item.label}</dt>
@@ -169,7 +198,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
           )}
 
           {/* Treatments: swipeable cards on phones, a grid on desktop */}
-          <section aria-labelledby="prices" className={voucher ? "mt-10" : "mt-8"}>
+          <section aria-labelledby="prices" className={`render-later ${voucher ? "mt-10" : "mt-8"}`}>
             <div className="flex items-end justify-between gap-4">
               <SectionHeading id="prices">Treatments and prices</SectionHeading>
               <p className="shrink-0 pb-1 text-sm text-muted lg:hidden">Swipe to see all</p>
@@ -182,11 +211,9 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                     className="group flex w-full flex-col overflow-hidden rounded-[1.5rem] border border-line bg-card transition-shadow hover:shadow-[0_14px_30px_-18px_rgb(0_0_0/0.35)]"
                   >
                     {s.image && (
-                      <span className="relative block h-36 overflow-hidden">
-                        <Image
+                      <span className="relative block h-36 overflow-hidden bg-raised">
+                        <LazyPhoto
                           src={s.image.src}
-                          alt=""
-                          fill
                           sizes="(min-width: 1280px) 220px, (min-width: 1024px) 320px, 240px"
                           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
@@ -226,7 +253,11 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
         </div>
 
         {/* Booking card: pulled up into the frame on desktop, after the treatments on phones */}
-        <div className="mt-10 lg:relative lg:z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-[22rem]">
+        <div
+          className={`render-later mt-10 lg:relative lg:z-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:[content-visibility:visible] ${
+            clinic.heroImage ? "lg:mt-0 lg:pt-10" : "lg:-mt-[22rem]"
+          }`}
+        >
           <div className="lg:sticky lg:top-6">
             <BookingFlow
               clientId={client.id}
@@ -251,7 +282,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
         <div className="lg:col-start-1">
           {/* Visit */}
-          <section aria-labelledby="visit" className="mt-12">
+          <section aria-labelledby="visit" className="render-later mt-12">
             <SectionHeading id="visit">Visit us</SectionHeading>
             <div className="mt-4 grid gap-6 rounded-[1.5rem] border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
               <div className="space-y-3.5">
@@ -303,7 +334,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
 
           {/* FAQ */}
           {client.faqs.length > 0 && (
-            <section aria-labelledby="faq" className="mt-12 lg:mb-16">
+            <section aria-labelledby="faq" className="render-later mt-12 lg:mb-16">
               <SectionHeading id="faq">Questions</SectionHeading>
               <div className="mt-4 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-card">
                 {client.faqs.map((f) => (

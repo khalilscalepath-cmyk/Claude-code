@@ -28,6 +28,11 @@ export const demoMedspa = {
     googleRating: 4.9, // [DEMO DATA]
     googleReviewCount: 84, // [DEMO DATA]
     privacyContact: "privacy@example.com", // [DEMO DATA]
+    // [DEMO DATA] free-licence placeholder photos (docs/demo-photo-credits.md). Live clinics use their own.
+    heroImage: {
+      src: "/demo-photos/medspa/hero.webp",
+      alt: "A client relaxing during a cleansing facial",
+    },
   },
 
   theme: {
@@ -67,6 +72,7 @@ export const demoMedspa = {
   services: [
     {
       id: "signature-facial",
+      image: { src: "/demo-photos/medspa/signature-facial.webp", alt: "A therapist giving a client a facial massage" },
       name: "Signature hydrating facial",
       price: 45000,
       durationMinutes: 60,
@@ -74,6 +80,7 @@ export const demoMedspa = {
     },
     {
       id: "chemical-peel",
+      image: { src: "/demo-photos/medspa/chemical-peel.webp", alt: "Close-up of a client wearing a skin treatment mask" },
       name: "Chemical peel",
       price: 60000,
       priceFrom: true,
@@ -82,6 +89,7 @@ export const demoMedspa = {
     },
     {
       id: "laser-hair",
+      image: { src: "/demo-photos/medspa/laser-hair.webp", alt: "A clinician using a laser device on a client's face" },
       name: "Laser hair removal",
       price: 50000,
       priceFrom: true,
@@ -90,6 +98,7 @@ export const demoMedspa = {
     },
     {
       id: "microneedling",
+      image: { src: "/demo-photos/medspa/microneedling.webp", alt: "A clinician treating a client's skin with a handheld device" },
       name: "Microneedling",
       price: 90000,
       priceFrom: true,
@@ -98,6 +107,7 @@ export const demoMedspa = {
     },
     {
       id: "dermaplaning",
+      image: { src: "/demo-photos/medspa/dermaplaning.webp", alt: "A clinician preparing a client's skin for treatment" },
       name: "Dermaplaning",
       price: 35000,
       durationMinutes: 45,
@@ -105,6 +115,7 @@ export const demoMedspa = {
     },
     {
       id: "skin-consult",
+      image: { src: "/demo-photos/medspa/skin-consult.webp", alt: "A smiling clinician beside a client on the treatment bed" },
       name: "Skin consultation",
       price: 0,
       durationMinutes: 30,

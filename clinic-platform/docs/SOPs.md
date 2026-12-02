@@ -244,8 +244,8 @@ Google Meet calls, without rewriting code. Everything clinic-specific lives in o
    `src/config/clients/<clinic-id>.ts`. Use a short id like `bright-smile-wuse`.
 3. Replace every line marked `[DEMO DATA]` with their details, together, on screen. Pick their
    brand colours with them. Put their photos in `public/clients/<clinic-id>/` and point
-   `heroImage` and each treatment's `image` at them. Never use stock photos. Set
-   `mode: "live"`.
+   `heroImage` and each treatment's `image` at them. Set `mode: "live"`; the build refuses
+   the demo photos on a live page.
 4. Register the file in `src/config/clients/index.ts`.
 5. Preview it locally with `CLIENT_ID=<clinic-id> npm run dev` and walk through a booking.
    If something is wrong, the build tells you exactly which line.

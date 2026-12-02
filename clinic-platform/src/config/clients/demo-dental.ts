@@ -28,6 +28,11 @@ export const demoDental = {
     googleRating: 4.8, // [DEMO DATA]
     googleReviewCount: 126, // [DEMO DATA]
     privacyContact: "privacy@example.com", // [DEMO DATA]
+    // [DEMO DATA] free-licence placeholder photos (docs/demo-photo-credits.md). Live clinics use their own.
+    heroImage: {
+      src: "/demo-photos/dental/hero.webp",
+      alt: "A smiling patient in the dental chair checks her teeth in a hand mirror",
+    },
   },
 
   theme: {
@@ -67,6 +72,7 @@ export const demoDental = {
   services: [
     {
       id: "scale-polish",
+      image: { src: "/demo-photos/dental/scale-polish.webp", alt: "A dental hygienist cleaning a patient's teeth" },
       name: "Check-up, scale and polish",
       price: 35000,
       durationMinutes: 45,
@@ -74,6 +80,7 @@ export const demoDental = {
     },
     {
       id: "whitening",
+      image: { src: "/demo-photos/dental/whitening.webp", alt: "A dentist matching a smiling patient's tooth shade" },
       name: "Teeth whitening",
       price: 150000,
       priceFrom: true,
@@ -82,6 +89,7 @@ export const demoDental = {
     },
     {
       id: "fillings",
+      image: { src: "/demo-photos/dental/fillings.webp", alt: "A dentist examining a patient's teeth with dental tools" },
       name: "Tooth-coloured fillings",
       price: 40000,
       priceFrom: true,
@@ -90,6 +98,7 @@ export const demoDental = {
     },
     {
       id: "toothache",
+      image: { src: "/demo-photos/dental/toothache.webp", alt: "A dentist checking a patient who has toothache" },
       name: "Toothache or emergency visit",
       price: 25000,
       durationMinutes: 30,
@@ -97,6 +106,7 @@ export const demoDental = {
     },
     {
       id: "aligners",
+      image: { src: "/demo-photos/dental/aligners.webp", alt: "A patient looking at his teeth in a mirror with his dentist" },
       name: "Braces and clear aligners consult",
       price: 20000,
       durationMinutes: 30,
@@ -104,6 +114,7 @@ export const demoDental = {
     },
     {
       id: "kids-checkup",
+      image: { src: "/demo-photos/dental/kids-checkup.webp", alt: "A child laughing in the dental chair" },
       name: "Children's check-up",
       price: 15000,
       durationMinutes: 30,

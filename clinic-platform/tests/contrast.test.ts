@@ -66,4 +66,21 @@ describe("colour contrast", () => {
     const split = { ...getClient("demo-dental").hours, sat: null, sun: { open: "10:00", close: "14:00" } };
     assert.equal(openDaysSummary(split), "Mon–Fri, Sun");
   });
+
+  it("lets demo clinics use demo photos but never a live clinic", () => {
+    assert.equal(clientConfigSchema.safeParse(demoDental).success, true);
+    const live = clientConfigSchema.safeParse({ ...demoDental, mode: "live" });
+    assert.equal(live.success, false);
+    const messages = live.error?.issues.map((i) => i.message) ?? [];
+    assert.ok(messages.length > 0 && messages.every((m) => /Demo photos can't be used/.test(m)));
+    assert.equal(messages.length, 1 + demoDental.services.length, "hero plus every treatment photo flagged");
+
+    const ownPhotos = clientConfigSchema.safeParse({
+      ...demoDental,
+      mode: "live",
+      clinic: { ...demoDental.clinic, heroImage: { src: "/clients/bright-smile/hero.webp", alt: "Our reception" } },
+      services: demoDental.services.map((svc) => ({ ...svc, image: undefined })),
+    });
+    assert.equal(ownPhotos.success, true);
+  });
 });
