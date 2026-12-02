@@ -285,7 +285,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
             <div className="mt-4 grid gap-6 rounded-2xl border border-line bg-card p-5 sm:grid-cols-2 sm:p-6">
               <div className="space-y-4">
                 <p className="flex gap-3">
-                  <PinIcon className="mt-1 shrink-0 text-muted" />
+                  <PinIcon className="mt-1 size-[18px] shrink-0 text-muted" />
                   <span>
                     {clinic.address}
                     <DemoTag show={isDemo} />
@@ -295,14 +295,14 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
                   </span>
                 </p>
                 <p className="flex gap-3">
-                  <PhoneIcon className="mt-1 shrink-0 text-muted" />
+                  <PhoneIcon className="mt-1 size-[18px] shrink-0 text-muted" />
                   <a href={telLink(clinic.phone)} className="font-medium underline-offset-4 hover:underline">
                     {formatPhone(clinic.phone)}
                   </a>
                 </p>
                 {client.primaryChannel === "whatsapp" && (
                   <p className="flex gap-3">
-                    <WhatsAppIcon className="mt-1 shrink-0 text-muted" />
+                    <WhatsAppIcon className="mt-1 size-[18px] shrink-0 text-muted" />
                     <a href={whatsappHref} className="font-medium underline-offset-4 hover:underline">
                       Chat on WhatsApp
                     </a>

@@ -20,6 +20,12 @@ describe("design guard (unslop rules)", () => {
     }
   });
 
+  it("catches an icon given classes but no size", () => {
+    assert.deepEqual(findDesignSigns('<PinIcon className="mt-1 shrink-0 text-muted" />').map((h) => h.rule), ["icon size"]);
+    assert.deepEqual(findDesignSigns('<PinIcon className="mt-1 size-[18px] shrink-0 text-muted" />'), []);
+    assert.deepEqual(findDesignSigns("<PinIcon />"), [], "the default size applies");
+  });
+
   it("allows tight tracking on large headlines and deliberate lines", () => {
     assert.deepEqual(findDesignSigns('<h1 className="text-[2.5rem] tracking-[-0.02em]">'), []);
     assert.deepEqual(findDesignSigns('<h1 className="text-5xl tracking-tight">'), []);

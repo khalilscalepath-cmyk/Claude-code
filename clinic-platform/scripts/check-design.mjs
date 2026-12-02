@@ -10,6 +10,7 @@
  *   - hover zoom, transition-all, looping animations
  *   - colour gradients and radial washes
  *   - emoji in the interface
+ *   - icons given classes but no size (they stretch to fill the card)
  *
  * To allow one line on purpose, add a `design-check: allow` comment on it.
  * Run: npm run check:design  (also runs automatically before every build)
@@ -41,6 +42,12 @@ export function findDesignSigns(source) {
     const code = line.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
     for (const rule of RULES) {
       if (rule.pattern.test(code)) hits.push({ line: index + 1, rule: rule.id, why: rule.why, text: code.trim().slice(0, 90) });
+    }
+    // An icon given classes but no size stretches to fill its container.
+    for (const [, name, classes] of code.matchAll(/<([A-Z]\w*Icon)\s+className="([^"]*)"/g)) {
+      if (!/\bsize-/.test(classes)) {
+        hits.push({ line: index + 1, rule: "icon size", why: `${name} has classes but no size-*, so it stretches to fill its container`, text: code.trim().slice(0, 90) });
+      }
     }
     if (NEG_TRACKING.test(code) && !LARGE_TEXT.test(code)) {
       hits.push({ line: index + 1, rule: "tight tracking", why: "negative letter spacing below 40px", text: code.trim().slice(0, 90) });
