@@ -8,6 +8,10 @@
  * framing by other sites, and forms only post back here.
  *
  * HSTS (HTTPS only) is left to Vercel, which already sends it on every domain it serves.
+ *
+ * Built files under /_next/static/ (scripts, styles, fonts) only get `nosniff`: a page policy
+ * does nothing on a script, and the full set would add about 700 bytes to each of the 25 or so
+ * files a phone downloads. Pages, API answers, images and /public files get everything.
  */
 export interface HeaderOptions {
   /** `next dev` needs eval and a websocket for fast refresh. Never true in production. */
@@ -50,5 +54,13 @@ export function securityHeaders(options: HeaderOptions): { key: string; value: s
     },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     { key: "X-DNS-Prefetch-Control", value: "off" },
+  ];
+}
+
+/** The `headers()` rules for next.config.ts. Later rules add to earlier ones. */
+export function headerRoutes(options: HeaderOptions): { source: string; headers: { key: string; value: string }[] }[] {
+  return [
+    { source: "/_next/static/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] },
+    { source: "/:path((?!_next/static/).*)", headers: securityHeaders(options) },
   ];
 }

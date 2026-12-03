@@ -107,6 +107,16 @@ times within 5 minutes during opening hours. Both times are logged.
 - A patient who replies **STOP** is never messaged again. The page and the email both say so.
 - Response times are logged for every booking: when the request arrived, when the
   confirmation was sent, and the seconds in between.
+- **When WhatsApp is busy** (slow, down for a moment, too many messages at once), the
+  confirmation and every later message are tried again 3 more times over about 30 minutes.
+  The new-booking email says so. Retries go out whenever `/desk` is open (it refreshes every
+  30 seconds) or at the daily run, so keep `/desk` open during opening hours.
+- **When WhatsApp says no for good** (the number isn't on WhatsApp, a template isn't
+  approved yet), nothing is tried again. The email and the booking on `/desk` say
+  **"WhatsApp didn't go through. Call them."** The line stays until a later message goes through.
+- **A request sent twice** (a dropped connection, a second tap) from the same number within
+  30 minutes is the same request: the patient sees the same reference and nothing is sent
+  twice. If they wanted a different day or time, they say so on WhatsApp.
 
 **Steps (front desk)**
 
@@ -119,6 +129,11 @@ times within 5 minutes during opening hours. Both times are logged.
 6. If no reply after 2 hours, send template C once. If still nothing after 24 hours, send
    template D once, then stop and tap **Cancel** on `/desk` (the request is marked `lost`).
 7. Never message anyone who replied STOP.
+8. If a booking on `/desk` says **"WhatsApp didn't go through. Call them."**, call the patient
+   (the phone button on that row), give them the reference or time, and note any change.
+9. If two people use `/desk` at once and one taps first, the other sees **"Already done on
+   another device"** and the list updates. Check the booking as it is now before doing
+   anything else.
 
 **Templates**
 
@@ -268,7 +283,8 @@ message goes only to patients who say the visit was great.
 1. After each visit, tap **Visit completed**. Wrong row? Tap **Undo** within 1 minute and
    nothing is sent.
 2. When a "something wasn't right" email arrives, the manager calls the patient **the same
-   day**.
+   day**. If the email couldn't be sent, the booking on `/desk` says **"The email to the
+   manager didn't go through. Tell the manager to call them."**: tell the manager in person.
 3. When a referred friend has visited, send template M to the person who referred them and
    note their reward for their next visit.
 4. Once a week, count new reviews on Google and compare with **Review requests sent** on

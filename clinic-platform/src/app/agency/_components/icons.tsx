@@ -25,6 +25,11 @@ export const AuditIcon = (p: IconProps) => (
     <path d="m15 15 5 5M8 10.5h5M10.5 8v5" />
   </Line>
 );
+export const SourcesIcon = (p: IconProps) => (
+  <Line {...p}>
+    <path d="M4 20V10M10 20V4M16 20v-7M20.5 20h-17" />
+  </Line>
+);
 export const PlaybookIcon = (p: IconProps) => (
   <Line {...p}>
     <path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16V4.5Z" />

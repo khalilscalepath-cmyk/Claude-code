@@ -297,3 +297,21 @@ Phase 2 settings, listed in `.env.example` but not read by the code yet:
 `MISSED_CALL_WEBHOOK_SECRET` (a phone line that reports missed calls), `META_PIXEL_ID`,
 `META_CONVERSIONS_TOKEN` and `GOOGLE_ADS_CONVERSION_ID` (sending confirmed bookings back to ad
 platforms, SOP 10).
+
+**Missed-call event (agreed shape, no endpoint yet).** When a phone line can report missed
+calls, it will POST this JSON, signed with `MISSED_CALL_WEBHOOK_SECRET`: header `X-Signature` is
+the hex HMAC-SHA256 of the raw body. The type is `MissedCallEvent` in `src/lib/phase2.ts`.
+
+```json
+{
+  "callId": "provider-call-id",
+  "clinicNumber": "+2348000000000",
+  "callerNumber": "+2348030000000",
+  "at": "2026-12-02T09:41:00+01:00",
+  "ringSeconds": 18,
+  "voicemail": false
+}
+```
+
+The same `callId` sent twice is one call. The caller's number is never written to logs. Until
+this is built, SOP 8 is done by hand.

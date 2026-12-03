@@ -42,14 +42,15 @@ interface Activity {
 }
 
 const SETUP_ROWS: { key: keyof SetupStatus; label: string; enables: string }[] = [
-  { key: "database", label: "Database", enables: "Keeps clinics, audits and bookings after a redeploy" },
+  { key: "database", label: "Database", enables: "Keeps clinics, audits and bookings after a redeploy. Required for a live clinic: its build stops without it" },
   { key: "whatsapp", label: "WhatsApp sending", enables: "Real confirmations instead of sandbox previews" },
   { key: "webhook", label: "WhatsApp replies", enables: "Button taps, delivery ticks and STOP from real phones" },
   { key: "email", label: "Front-desk email", enables: "The new-booking email to the clinic" },
   { key: "alertEmail", label: "Alert address", enables: "Where that email goes" },
-  { key: "ipSalt", label: "IP salt", enables: "Private hashing for the per-device limits" },
-  { key: "sessionSecret", label: "Session secret", enables: "Optional extra key for hub sign-ins" },
+  { key: "ipSalt", label: "IP salt", enables: "Recommended. IP_HASH_SALT, 32+ random characters: private hashing for the per-device limits" },
+  { key: "sessionSecret", label: "Hub sign-in secret", enables: "Recommended. AGENCY_SESSION_SECRET, 32+ random characters" },
   { key: "deskPin", label: "Front-desk PIN", enables: "DESK_PIN: the clinic's own sign-in for /desk" },
+  { key: "deskSecret", label: "Front-desk sign-in secret", enables: "Recommended. DESK_SESSION_SECRET, 32+ random characters" },
   { key: "cron", label: "Daily messages key", enables: "CRON_SECRET: lets Vercel run reminders, reviews and recalls each morning" },
 ];
 
@@ -328,6 +329,13 @@ export function DemoView() {
                     </li>
                   ))}
                 </ul>
+                <p className="border-t border-line px-5 py-3 text-xs text-muted">
+                  Health check for an uptime monitor:{" "}
+                  <a href="/api/health" target="_blank" rel="noreferrer" className="font-medium text-fg underline underline-offset-2">
+                    /api/health
+                  </a>{" "}
+                  (shows ok, the version and whether the database answers).
+                </p>
               </Card>
 
               {data.storage === "sandbox" && (

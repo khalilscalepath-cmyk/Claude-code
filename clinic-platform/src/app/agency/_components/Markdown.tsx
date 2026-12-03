@@ -22,7 +22,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     if (match.index! > last) out.push(text.slice(last, match.index));
     const key = `${keyBase}-${i++}`;
     if (token.startsWith("**")) out.push(<strong key={key} className="font-medium text-fg">{inline(token.slice(2, -2), key)}</strong>);
-    else if (token.startsWith("`")) out.push(<code key={key} className="rounded bg-raised px-1 py-0.5 text-[0.8125rem]">{token.slice(1, -1)}</code>);
+    else if (token.startsWith("`")) out.push(<code key={key} className="rounded bg-raised px-1 py-0.5 text-[0.8125rem] [overflow-wrap:anywhere]">{token.slice(1, -1)}</code>);
     else if (token.startsWith("[")) {
       const [, label, href] = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/) ?? [];
       const safe = /^(#|https?:\/\/|\/)/.test(href ?? "") ? href : "#";

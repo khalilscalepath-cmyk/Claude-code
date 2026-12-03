@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/lib/security-headers";
+import { headerRoutes } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   images: {
@@ -12,12 +12,11 @@ const nextConfig: NextConfig = {
   // Don't announce the framework in every response.
   poweredByHeader: false,
   async headers() {
-    const headers = securityHeaders({
+    return headerRoutes({
       dev: process.env.NODE_ENV !== "production",
       // Vercel always serves HTTPS; a local `next start` on http://localhost must not upgrade.
       upgradeInsecure: process.env.VERCEL === "1",
     });
-    return [{ source: "/:path*", headers }];
   },
   partialPrefetching: true,
   turbopack: {

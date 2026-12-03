@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AuditIcon, ClinicsIcon, DemoIcon, PlaybookIcon, SignOutIcon, TodayIcon } from "./icons";
+import { AuditIcon, ClinicsIcon, DemoIcon, PlaybookIcon, SignOutIcon, SourcesIcon, TodayIcon } from "./icons";
 
 const LINKS = [
   { href: "/agency", label: "Today", Icon: TodayIcon },
   { href: "/agency/prospects", label: "Clinics", Icon: ClinicsIcon },
   { href: "/agency/audit", label: "Audit", Icon: AuditIcon },
+  { href: "/agency/sources", label: "Sources", Icon: SourcesIcon },
   { href: "/agency/playbook", label: "Playbook", Icon: PlaybookIcon },
   { href: "/agency/demo", label: "Demo", Icon: DemoIcon },
 ] as const;
@@ -55,7 +56,7 @@ export function HubNav() {
       </nav>
 
       <nav aria-label="Hub" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {LINKS.map(({ href, label, Icon }) => (
             <li key={href}>
               <Link

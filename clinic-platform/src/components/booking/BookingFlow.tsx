@@ -224,13 +224,22 @@ export function BookingFlow(props: BookingFlowProps) {
         setStep(data.fieldErrors.treatmentId ? 0 : 1);
         return;
       }
-      setFormError(data?.error ?? "Your request didn't go through. Try again, or message us on WhatsApp.");
+      setFormError(data?.error ?? "Your request didn't go through. Try again in a moment.");
     } catch {
-      setFormError("Your request didn't go through. Check your connection and try again, or message us on WhatsApp.");
+      setFormError("Your request didn't go through. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
   }
+
+  const errorBox = (spacing: string) => (
+    <p role="alert" className={`${spacing} rounded-[10px] border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger`}>
+      {formError}{" "}
+      <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-medium underline">
+        Message us on WhatsApp
+      </a>
+    </p>
+  );
 
   const whenText = day && timeWindow ? `${dayLabel(day, locale)}, ${timeWindow.label.toLowerCase()} (${timeWindow.range})` : "";
   const fallbackMessage = service
@@ -294,14 +303,7 @@ export function BookingFlow(props: BookingFlowProps) {
           </button>
         )}
 
-        {formError && step < 3 && (
-          <p role="alert" className="mb-4 rounded-[10px] border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
-            {formError}{" "}
-            <a href={whatsappLink(props.whatsapp, fallbackMessage)} className="font-medium underline">
-              Message us on WhatsApp
-            </a>
-          </p>
-        )}
+        {formError && step < 2 && errorBox("mb-4")}
 
         {step === 0 && (
           <div key="step-0">
@@ -480,6 +482,8 @@ export function BookingFlow(props: BookingFlowProps) {
               </label>
             </div>
 
+            {/* Next to the button, so a phone user sees it without scrolling back up. */}
+            {formError && errorBox("mt-6")}
             <button
               type="submit"
               disabled={submitting}

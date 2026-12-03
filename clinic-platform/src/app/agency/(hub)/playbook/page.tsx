@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { CHECKLISTS } from "@/lib/agency/checklists";
+import { PHASE2 } from "@/lib/phase2";
 import { Markdown, slugify } from "../../_components/Markdown";
 import { Card, CardHeader, PageHeader } from "../../_components/ui";
 
@@ -28,6 +29,11 @@ export default function PlaybookPage() {
             <li>
               <a href="#checklists" className="block rounded-lg px-3 py-2 text-muted transition-colors hover:bg-card hover:text-fg">
                 Checklists
+              </a>
+            </li>
+            <li>
+              <a href="#coming-soon" className="block rounded-lg px-3 py-2 text-muted transition-colors hover:bg-card hover:text-fg">
+                Coming soon
               </a>
             </li>
           </ul>
@@ -62,6 +68,27 @@ export default function PlaybookPage() {
               </Card>
             ))}
           </div>
+
+          <h2 id="coming-soon" className="mt-10 mb-4 scroll-mt-6 text-xl font-medium">
+            Coming soon
+          </h2>
+          <Card>
+            <CardHeader title="Phase 2" sub="Done by hand for now, with the SOP. Not on the clinic's pages or the front desk until it's built and agreed." />
+            <ul className="divide-y divide-line">
+              {PHASE2.map((item) => (
+                <li key={item.id} className="grid gap-1 px-5 py-4 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6">
+                  <p>
+                    <span className="block font-medium">{item.title}</span>
+                    <span className="block text-sm text-muted">{item.sop}, by hand today</span>
+                  </p>
+                  <div className="text-sm">
+                    <p>{item.what}</p>
+                    <p className="mt-1 text-muted">Needs: {item.needs}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </div>
       </div>
     </>

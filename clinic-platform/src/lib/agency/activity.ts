@@ -34,6 +34,7 @@ export interface SetupStatus {
   alertEmail: boolean;
   ipSalt: boolean;
   sessionSecret: boolean;
+  deskSecret: boolean;
   deskPin: boolean;
   cron: boolean;
 }
@@ -49,6 +50,7 @@ export function setupStatus(): SetupStatus {
     alertEmail: has("CLINIC_ALERT_EMAIL"),
     ipSalt: has("IP_HASH_SALT"),
     sessionSecret: has("AGENCY_SESSION_SECRET"),
+    deskSecret: has("DESK_SESSION_SECRET"),
     deskPin: (process.env.DESK_PIN?.trim().length ?? 0) >= 8,
     cron: (process.env.CRON_SECRET?.trim().length ?? 0) >= 16,
   };

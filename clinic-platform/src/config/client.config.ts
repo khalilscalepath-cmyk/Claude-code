@@ -190,6 +190,18 @@ export const clientConfigSchema = z
         reward: z.string().min(3).max(60),
       })
       .optional(),
+
+    /**
+     * Phase 2, not built yet (SOPs 8 to 10; src/lib/phase2.ts). Always off: switching one on
+     * is refused until that part is built and agreed. Leave out of a clinic's file.
+     */
+    phase2: z
+      .object({
+        missedCalls: z.literal(false, { error: "Missed-call text-back is Phase 2 and not built yet (SOP 8)" }).default(false),
+        callNotes: z.literal(false, { error: "Call notes on the front desk are Phase 2 and not built yet (SOP 9)" }).default(false),
+        adTracking: z.literal(false, { error: "Ad conversion tracking is Phase 2 and not built yet (SOP 10)" }).default(false),
+      })
+      .default({ missedCalls: false, callNotes: false, adTracking: false }),
   })
   .superRefine((c, ctx) => {
     const ids = c.services.map((s) => s.id);
