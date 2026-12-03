@@ -4,7 +4,7 @@ A booking page and patient follow-up system for private dental clinics and med s
 launch in Abuja and later serve US/UK clinics and multi-location groups. One codebase serves any
 clinic: everything clinic-specific lives in a single config file.
 
-**Milestones 1 to 3 (this version):** the mobile booking page with the top offer, a Dental /
+**Milestones 1 to 4 (this version):** the mobile booking page with the top offer, a Dental /
 Med spa demo switcher and the one-question-at-a-time booking card. Each request is saved and
 confirmed on WhatsApp within seconds, with Prices / Location / Change time buttons that answer
 themselves, and the front desk gets an email. It runs with **zero API keys** in Demo/Sandbox
@@ -14,13 +14,20 @@ mode: the page shows the exact message a patient would get, and nothing is sent.
 talking to, a leak audit that turns a mystery-shop test into a ₦-a-month estimate and a client
 report, the SOP checklists, and controls for running the live demo on a sales call.
 
+**Milestone 4** adds the clinic's front-desk screen at `/desk`, behind its own PIN: five numbers
+for the month and today's bookings, each with one button. **Confirm** sends the booked message
+and queues the day-before reminder; **Visit completed** sends the thank-you with the Google
+review button a minute later (every patient, no gating), then a referral link if they say it was
+great, one review reminder on day 3, and a recall when their next visit is due (only if they
+ticked the reminders box). **Didn't come** offers two new days. A daily run sends what's due.
+
 | Employee | What it does | Status |
 |---|---|---|
 | #1 Booking page | Fast mobile page, voucher, 3-step booking | ✅ Milestone 1 |
 | #4 Instant reply | WhatsApp confirmation in seconds, button answers, front-desk email, response time logged | ✅ Milestone 2 |
 | Agency hub | `/agency`: clinic tracker, leak audit and report, checklists, live demo controls | ✅ Milestone 3 |
-| #2 Recall | Daily `/api/cron/reactivate`: recalls, reminders, no-show reschedules | Milestone 4 |
-| #3 Reviews → referrals | `/api/webhooks/visit-completed`: review link, then referral ask | Milestone 4 |
+| #2 Recall | `/desk` front desk, booked and day-before messages, missed-visit reschedule, daily `/api/cron/reactivate` recall | ✅ Milestone 4 |
+| #3 Reviews → referrals | Visit completed → thank-you with tracked review link, referral link, day-3 reminder; `/api/webhooks/visit-completed` | ✅ Milestone 4 |
 | #5–#7 | Missed calls, front-desk coaching, ad copy | Milestone 5 (placeholders) |
 
 The human version of every workflow is in [docs/SOPs.md](docs/SOPs.md). Write or fix the SOP
@@ -41,6 +48,10 @@ npm run dev            # http://localhost:3000
 - `POST /api/leads`: save a booking request and confirm it (fields in `src/lib/leads/input.ts`)
 - `GET|POST /api/webhooks/whatsapp`: Meta's webhook (receipts, button taps, STOP)
 - `/agency`: the agency hub (needs `AGENCY_PIN`, see below)
+- `/desk`: the clinic's front-desk screen (needs `DESK_PIN`, see below)
+- `GET /api/cron/reactivate`: the daily messages (Vercel calls it with `CRON_SECRET`)
+- `POST /api/webhooks/visit-completed`: a clinic's own system marks a visit done (`VISIT_WEBHOOK_SECRET`)
+- `/r/<code>`: the tracked Google review link inside the thank-you message
 
 ## Agency hub (/agency)
 
@@ -61,10 +72,34 @@ Internal pages for the agency team, never linked from a clinic page and never in
 | Audit | WhatsApp reply timer, call tests, website checks, Google reviews vs 3 nearby, the numbers behind the ₦ estimate | 6 |
 | Client report | What the clinic reads: print or save as PDF, or copy as WhatsApp text. Never a public link | 6 |
 | Playbook | `docs/SOPs.md` as of this deploy, plus the checklists | all |
-| Demo | QR codes for the demo pages, live log, simulated button taps, a real test send, setup status, sandbox reset | 7 |
+| Demo | QR codes for the demo pages, live log, simulated button taps, a real test send, the front desk and a by-hand daily run, setup status, sandbox reset | 7 |
 
 The ₦ estimates come only from the numbers on each audit (shown in full on the report). They
 start as **[DEMO DATA]** placeholders: set your own in an audit and press **Use as default**.
+
+## Front desk (/desk)
+
+The one screen the clinic's team uses (SOPs 2 to 4). Works on a phone, a tablet at reception or
+a desktop, in the clinic's own colours.
+
+1. In Vercel add `DESK_PIN` (8 characters or more; not the agency PIN) and `CRON_SECRET` (16 or
+   more), then redeploy. Without `DESK_PIN`, `/desk` returns 404. On the demo site, the agency
+   PIN also opens it, with made-up **[DEMO DATA]** patients who are never messaged.
+2. Each phone or tablet signs in once and stays signed in for 7 days. 5 wrong tries lock it out
+   for 15 minutes. Changing the PIN signs every device out.
+3. Submit the six templates in [docs/whatsapp-templates.md](docs/whatsapp-templates.md) to Meta.
+   Until they're approved (or without WhatsApp keys), messages are recorded, not sent.
+
+| On the screen | What it does |
+|---|---|
+| Five numbers | Bookings this month (vs the same days last month), reply speed, confirmed appointments, past patients recalled (and booked again), review requests sent (and opened) |
+| Today | New requests first (**Confirm**: pick a time, the booked message goes), then today's visits (**Visit completed**, or the menu: Didn't come, Change time, Cancel) |
+| Coming up / Recent | The next 30 days, and the last 7 days with what was sent |
+| Add a visit | For bookings by phone, Instagram or in person, with the patient's yes to messages ticked at the desk |
+
+Every row has tap-to-call and WhatsApp. The list refreshes every 30 seconds and marks new
+requests. **Undo** is there for one minute after Visit completed or Didn't come; nothing is sent
+until it's gone. No messages between 8pm and 8am clinic time.
 
 ## Swap in a clinic (co-build)
 
@@ -94,8 +129,9 @@ photo, so contrast stays checkable. Without photos, the page uses the dark frame
 
 All optional; see [.env.example](.env.example). `CLIENT_ID` picks the clinic. `DATABASE_URL`
 switches bookings from the in-memory sandbox to Postgres. `WHATSAPP_*` and `RESEND_*` switch on
-real messages: step-by-step setup, including the exact template to submit to Meta, is in
-[docs/whatsapp-templates.md](docs/whatsapp-templates.md).
+real messages: step-by-step setup, including the exact templates to submit to Meta, is in
+[docs/whatsapp-templates.md](docs/whatsapp-templates.md). `DESK_PIN`, `CRON_SECRET` and
+`VISIT_WEBHOOK_SECRET` switch on the front desk, the daily run and the visit-completed link.
 
 ## Deploy on Vercel
 
@@ -142,7 +178,12 @@ src/
     api/webhooks/whatsapp/    Meta webhook: receipts, button answers, STOP
     agency/                   the hub: login, (hub)/ pages, _components/ (internal only)
     api/agency/               hub API: session, prospects, audits, settings, activity, demo
-  proxy.ts                    PIN gate for /agency and /api/agency (404 without AGENCY_PIN)
+    desk/                     front-desk screen: login, DeskView, _components/ (copy-guarded)
+    api/desk/                 desk API: session, overview, bookings (add, confirm, complete…)
+    api/cron/reactivate/      the daily run (reminders, review reminders, recalls)
+    api/webhooks/visit-completed/  a clinic's own system marks a visit done
+    r/[code]/                 tracked review link → the clinic's Google review form
+  proxy.ts                    PIN gates for /agency and /desk (404 without their PINs)
   components/
     ClinicPage.tsx            the landing page, built from one config
     audit/AuditReport.tsx     the client's leak report (copy-guarded)
@@ -154,14 +195,16 @@ src/
   lib/
     leads/                    input schema, submit logic, sandbox + Postgres stores
     agency/                   hub data: stores, sign-in, ₦ leak model, checklists, CSV
+    desk/                     desk sign-in, the five numbers and rows, [DEMO DATA] seed
+    followup/                 desk actions (what each tap queues) and the message dispatcher
     messaging/                templates (every message's wording), WhatsApp, Resend, webhook
     db/                       Drizzle schema and connection
-    schedule.ts phone.ts money.ts whatsapp.ts theme.ts
+    schedule.ts zoned.ts phone.ts money.ts whatsapp.ts theme.ts
 drizzle/                      SQL migrations (npm run db:generate after schema changes)
 scripts/check-copy.mjs        copy guard
 tests/                        node:test suites
 docs/SOPs.md                  human SOPs for every workflow
-docs/whatsapp-templates.md    Meta template, webhook and Resend setup
+docs/whatsapp-templates.md    Meta templates, webhook, Resend, daily run and visit-completed setup
 ```
 
 ## Notes
@@ -169,7 +212,8 @@ docs/whatsapp-templates.md    Meta template, webhook and Resend setup
 - **Speed:** every page is prerendered (`ensureStatic = "navigation"` in the root layout makes
   the build fail if a page becomes dynamic). Demo photos load lazily below the fold. The font has a size-matched fallback so text doesn't shift while it loads.
 - **Privacy:** the booking card asks for explicit consent to be messaged (NDPA 2023 /
-  WhatsApp opt-in). Logs never contain names or numbers.
+  WhatsApp opt-in), and a second, optional, unticked yes for recall reminders. Logs never
+  contain names or numbers.
 - **Spam:** a hidden form field and a 2-second minimum fill time quietly drop bot submissions.
   One device can send five requests an hour; one number gets at most one confirmation every 10
   minutes and three a day, so the form can't be used to flood someone's WhatsApp.

@@ -14,12 +14,26 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AuditData, ClinicType, Stage } from "@/lib/agency/types";
 
-export const leadStatusEnum = pgEnum("lead_status", ["new", "contacted", "booked", "lost"]);
+export const leadStatusEnum = pgEnum("lead_status", ["new", "contacted", "booked", "lost", "completed", "no_show", "cancelled"]);
 export const preferredWindowEnum = pgEnum("preferred_window", ["morning", "afternoon", "evening"]);
 export const channelEnum = pgEnum("channel", ["whatsapp", "sms"]);
 export const messageDirectionEnum = pgEnum("message_direction", ["out", "in"]);
 export const messageChannelEnum = pgEnum("message_channel", ["whatsapp", "sms", "email"]);
-export const messageKindEnum = pgEnum("message_kind", ["confirmation", "faq", "opt_out", "clinic_alert", "inbound"]);
+export const messageKindEnum = pgEnum("message_kind", [
+  "confirmation",
+  "faq",
+  "opt_out",
+  "clinic_alert",
+  "inbound",
+  "booked",
+  "reminder",
+  "no_show",
+  "review",
+  "review_reminder",
+  "recall",
+  "referral",
+  "feedback",
+]);
 export const messageStatusEnum = pgEnum("message_status", [
   "sending",
   "sent",
@@ -57,11 +71,30 @@ export const leads = pgTable(
     firstResponseAt: timestamp("first_response_at", { withTimezone: true }),
     responseSeconds: real("response_seconds"),
     ipHash: text("ip_hash"),
+    // Milestone 4: what happened after the request (SOPs 3 and 4)
+    appointmentAt: timestamp("appointment_at", { withTimezone: true }),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
+    patientConfirmedAt: timestamp("patient_confirmed_at", { withTimezone: true }),
+    remindersConsent: boolean("reminders_consent").notNull().default(false),
+    remindersConsentAt: timestamp("reminders_consent_at", { withTimezone: true }),
+    consentSource: text("consent_source").$type<"website" | "desk">().notNull().default("website"),
+    reviewCode: text("review_code"),
+    reviewOpenedAt: timestamp("review_opened_at", { withTimezone: true }),
+    referralCode: text("referral_code"),
+    referredByLeadId: uuid("referred_by_lead_id"),
+    feedback: text("feedback").$type<"great" | "problem">(),
+    feedbackAt: timestamp("feedback_at", { withTimezone: true }),
   },
   (t) => [
     index("leads_client_created_idx").on(t.clientId, t.createdAt),
     index("leads_phone_idx").on(t.phone),
     index("leads_ip_created_idx").on(t.ipHash, t.createdAt),
+    index("leads_client_appointment_idx").on(t.clientId, t.appointmentAt),
+    index("leads_status_idx").on(t.clientId, t.status),
+    uniqueIndex("leads_review_code_idx").on(t.reviewCode),
+    uniqueIndex("leads_referral_code_idx").on(t.clientId, t.referralCode),
   ],
 );
 
@@ -105,6 +138,38 @@ export const optOuts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("opt_outs_client_phone_idx").on(t.clientId, t.phone)],
+);
+
+/**
+ * Messages that go out later on their own: day-before reminders, missed-visit, thank-you and
+ * review, review reminder, recall. One row per booking and occasion (dedupe_key), claimed by
+ * one run at a time, so nothing is sent twice.
+ */
+export const scheduledMessages = pgTable(
+  "scheduled_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: text("client_id").notNull(),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"booked" | "reminder" | "no_show" | "review" | "review_reminder" | "recall">().notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    status: text("status").$type<"queued" | "sending" | "sent" | "skipped" | "cancelled" | "failed">().notNull().default("queued"),
+    dedupeKey: text("dedupe_key").notNull(),
+    appointmentAt: timestamp("appointment_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    reason: text("reason"),
+    messageId: uuid("message_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("scheduled_dedupe_idx").on(t.dedupeKey),
+    index("scheduled_status_due_idx").on(t.status, t.dueAt),
+    index("scheduled_lead_idx").on(t.leadId),
+    index("scheduled_client_updated_idx").on(t.clientId, t.updatedAt),
+  ],
 );
 
 // ---- Agency hub (Milestone 3): internal records, never shown to patients ----

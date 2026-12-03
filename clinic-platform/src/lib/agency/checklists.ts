@@ -31,7 +31,7 @@ export const CHECKLISTS: Checklist[] = [
           { id: "discovery.numbers", label: "Got new patients a month and first-visit value; updated the audit", sopText: "Ask how many new patients come each month" },
           { id: "discovery.leak", label: "Showed the biggest leak with its evidence", sopText: "Show the audit: the biggest leak first" },
           { id: "discovery.demo", label: "Owner booked on their own phone and tapped Prices", sopText: "the owner scans the QR code and books a visit on their own phone" },
-          { id: "discovery.frontdesk", label: "Showed the new-booking email and the reply times", sopText: "Show the front-desk side" },
+          { id: "discovery.frontdesk", label: "Showed the new-booking email and the front-desk screen", sopText: "Show the front-desk side" },
           { id: "discovery.cobuild", label: "Explained the co-build", sopText: "Explain the co-build" },
           { id: "discovery.close", label: "Agreed the price, booked the co-build call, sent the SOP 5 list", sopText: "Agree the price (setup fee and monthly fee) and book the co-build call" },
         ],
@@ -77,7 +77,7 @@ export const CHECKLISTS: Checklist[] = [
       {
         title: "After the call",
         items: [
-          { id: "golive.project", label: "Vercel project with CLIENT_ID and DATABASE_URL", sopText: "Create a Vercel project for the clinic" },
+          { id: "golive.project", label: "Vercel project with CLIENT_ID, DATABASE_URL, DESK_PIN and CRON_SECRET", sopText: "Create a Vercel project for the clinic" },
           { id: "golive.tables", label: "Database tables created (first production deploy)", sopText: "The tables are created on the first production deploy" },
           { id: "golive.testbooking", label: "Test booking from your phone arrived", sopText: "Book a test visit with your own phone on the live link" },
           { id: "golive.terms", label: "Handoff terms agreed and recorded on the clinic", sopText: "Agree the handoff terms" },
@@ -88,10 +88,13 @@ export const CHECKLISTS: Checklist[] = [
         title: "WhatsApp and email (docs/whatsapp-templates.md)",
         items: [
           { id: "golive.template", label: "Confirmation template approved by Meta", sopText: null },
+          { id: "golive.templates", label: "Booked, reminder, missed-visit, thank-you, review-reminder and recall templates approved", sopText: null },
           { id: "golive.keys", label: "WhatsApp keys, app secret and verify token in Vercel", sopText: null },
           { id: "golive.webhook", label: "Webhook verified and subscribed to messages", sopText: null },
           { id: "golive.email", label: "Front-desk email set (Resend key and alert email)", sopText: null },
           { id: "golive.nohub", label: "No AGENCY_PIN on the clinic's project (hub stays off there)", sopText: null },
+          { id: "golive.desk", label: "Front desk signed in to /desk on their own phone or tablet", sopText: null },
+          { id: "golive.cron", label: "Daily messages ran the next morning (Vercel → Cron Jobs log)", sopText: null },
         ],
       },
     ],

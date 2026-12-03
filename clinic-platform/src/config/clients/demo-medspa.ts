@@ -77,6 +77,7 @@ export const demoMedspa = {
       price: 45000,
       durationMinutes: 60,
       description: "Deep cleanse, exfoliation and hydration for an instant glow",
+      recallAfterDays: 42, // [DEMO DATA] recall gap
     },
     {
       id: "chemical-peel",
@@ -86,6 +87,7 @@ export const demoMedspa = {
       priceFrom: true,
       durationMinutes: 45,
       description: "Evens skin tone and fades dark marks over a short course",
+      recallAfterDays: 28, // [DEMO DATA] recall gap
     },
     {
       id: "laser-hair",
@@ -95,6 +97,7 @@ export const demoMedspa = {
       priceFrom: true,
       durationMinutes: 30,
       description: "Smoother skin with fewer shaves, priced by area",
+      recallAfterDays: 42, // [DEMO DATA] recall gap
     },
     {
       id: "microneedling",
@@ -104,6 +107,7 @@ export const demoMedspa = {
       priceFrom: true,
       durationMinutes: 60,
       description: "Softens acne scars and fine lines over a course of visits",
+      recallAfterDays: 42, // [DEMO DATA] recall gap
     },
     {
       id: "dermaplaning",
@@ -112,6 +116,7 @@ export const demoMedspa = {
       price: 35000,
       durationMinutes: 45,
       description: "Removes fine hair and dead skin so makeup sits smoothly",
+      recallAfterDays: 35, // [DEMO DATA] recall gap
     },
     {
       id: "skin-consult",
@@ -132,6 +137,10 @@ export const demoMedspa = {
     thu: { open: "10:00", close: "19:00" },
     fri: { open: "10:00", close: "19:00" },
     sat: { open: "10:00", close: "18:00" },
+  },
+
+  referral: {
+    reward: "₦7,500 off your next treatment", // [DEMO DATA]
   },
 
   faqs: [

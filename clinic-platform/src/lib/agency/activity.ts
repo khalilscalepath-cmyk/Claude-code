@@ -4,6 +4,7 @@
  * Phone numbers are masked and no key values ever leave the server.
  */
 import { getBookableClientIds, getClient } from "@/config/client.config";
+import { isDemoSeed } from "@/lib/followup/dispatch";
 import { firstName } from "@/lib/messaging/templates";
 import type { Lead, Message, Store } from "@/lib/leads/types";
 import { addDays } from "@/lib/schedule";
@@ -33,6 +34,8 @@ export interface SetupStatus {
   alertEmail: boolean;
   ipSalt: boolean;
   sessionSecret: boolean;
+  deskPin: boolean;
+  cron: boolean;
 }
 
 /** Which keys are set (true/false only). */
@@ -46,6 +49,8 @@ export function setupStatus(): SetupStatus {
     alertEmail: has("CLINIC_ALERT_EMAIL"),
     ipSalt: has("IP_HASH_SALT"),
     sessionSecret: has("AGENCY_SESSION_SECRET"),
+    deskPin: (process.env.DESK_PIN?.trim().length ?? 0) >= 8,
+    cron: (process.env.CRON_SECRET?.trim().length ?? 0) >= 16,
   };
 }
 
@@ -94,8 +99,13 @@ export function messageView(m: Message) {
 
 export async function activity(store: Store, now: Date = new Date()) {
   const clientIds = new Set(getBookableClientIds());
-  const leads = (await store.leads.list({ limit: 500 })).filter((l) => clientIds.has(l.clientId));
-  const messages = (await store.messages.list({ limit: 60 })).filter((m) => clientIds.has(m.clientId));
+  const all = (await store.leads.list({ limit: 500 })).filter((l) => clientIds.has(l.clientId));
+  // The front desk's [DEMO DATA] patients stay on /desk; the live log is for real demo bookings.
+  const seeded = new Set(all.filter(isDemoSeed).map((l) => l.id));
+  const leads = all.filter((l) => !seeded.has(l.id));
+  const messages = (await store.messages.list({ limit: 120 }))
+    .filter((m) => clientIds.has(m.clientId) && !(m.leadId && seeded.has(m.leadId)))
+    .slice(0, 60);
   const weekStart = addDays(agencyToday(now), -6);
   const thisWeek = leads.filter((l) => agencyToday(l.createdAt) >= weekStart);
   const replies = thisWeek.map((l) => l.responseSeconds).filter((s): s is number => s !== null);

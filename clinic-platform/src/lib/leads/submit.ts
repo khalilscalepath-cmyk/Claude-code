@@ -109,12 +109,15 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
         },
       };
     }
+    // A friend's referral link: remember who sent them (SOP 4). Never their own link.
+    const referrer = input.ref ? await store.leads.byReferralCode(client.id, input.ref.toLowerCase()) : null;
+    const referredBy = referrer && referrer.phone !== phone ? referrer : null;
     lead = await store.leads.create({
       reference: makeReference(client.clinic.shortName),
       clientId: client.id,
       locationId: null,
       createdAt: now,
-      source: input.source || "website",
+      source: referredBy ? "referral" : input.source || "website",
       landingPath: input.landingPath || null,
       utm,
       treatmentId: service.id,
@@ -127,6 +130,10 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
       channel: client.primaryChannel,
       consent: true,
       consentAt: now,
+      consentSource: "website",
+      remindersConsent: input.remindersConsent === true,
+      remindersConsentAt: input.remindersConsent ? now : null,
+      referredByLeadId: referredBy?.id ?? null,
       ipHash,
     });
     // No personal details in logs.

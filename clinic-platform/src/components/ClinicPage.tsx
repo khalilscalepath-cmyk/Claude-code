@@ -269,6 +269,7 @@ export function ClinicPage({ client, demoLinks }: { client: ClientConfig; demoLi
               whatsapp={clinic.whatsapp}
               replyPromise={copy.replyPromise}
               demo={client.mode === "demo"}
+              category={client.category}
               voucher={voucher ? { serviceId: voucher.serviceId, code: voucher.code, headline: voucher.headline } : undefined}
               services={client.services.map((s) => ({
                 id: s.id,

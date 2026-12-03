@@ -9,6 +9,10 @@ export const leadInputSchema = z.object({
   name: z.string({ error: "Enter your name" }).trim().min(2, "Enter your name").max(80, "Use a shorter name"),
   phone: z.string({ error: "Enter your phone number" }).trim().min(7, "Enter your phone number").max(24, "Check your phone number"),
   consent: z.literal(true, { error: "Tick the box so we can message you about this booking" }),
+  /** Optional second tick: "Also remind me when my next check-up is due". */
+  remindersConsent: z.boolean().optional(),
+  /** Referral code from a friend's link (?ref=…). Unknown codes are ignored. */
+  ref: z.string().trim().max(16).regex(/^[a-z0-9]*$/i).optional(),
   voucherCode: z.string().trim().max(16).optional(),
   source: z.string().trim().max(40).optional(),
   landingPath: z.string().trim().max(200).optional(),

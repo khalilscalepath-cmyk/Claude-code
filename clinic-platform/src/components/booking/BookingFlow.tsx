@@ -35,6 +35,8 @@ export interface BookingFlowProps {
   replyPromise: string;
   /** Demo pages label the message preview as demo data. */
   demo: boolean;
+  /** Words the reminders checkbox: "next check-up" (dental) or "next treatment" (med spa). */
+  category: "dental" | "medspa";
   services: BookingService[];
   voucher?: { serviceId: string; code: string; headline: string };
 }
@@ -71,6 +73,8 @@ export function BookingFlow(props: BookingFlowProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  /** Second, optional yes: a message when their next visit is due. Never ticked for them. */
+  const [reminders, setReminders] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -81,6 +85,8 @@ export function BookingFlow(props: BookingFlowProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const startedAt = useRef(0);
+  /** A friend's referral code from "?ref=", sent with the booking. */
+  const referral = useRef<string | undefined>(undefined);
   const movedFocus = useRef(false);
 
   const service = services.find((s) => s.id === treatmentId) ?? null;
@@ -137,6 +143,8 @@ export function BookingFlow(props: BookingFlowProps) {
   // Start the spam timer when the form is first shown.
   useEffect(() => {
     startedAt.current = Date.now();
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && /^[a-z0-9]{1,16}$/i.test(ref)) referral.current = ref.toLowerCase();
   }, []);
 
   // The voucher and price list link to "#book:<treatment>": start a booking for that treatment.
@@ -193,6 +201,8 @@ export function BookingFlow(props: BookingFlowProps) {
           name: name.trim(),
           phone,
           consent: true,
+          remindersConsent: reminders,
+          ref: referral.current,
           voucherCode: voucherApplies ? voucher?.code : undefined,
           source: "website",
           landingPath: window.location.pathname,
@@ -456,6 +466,18 @@ export function BookingFlow(props: BookingFlowProps) {
                   {fieldErrors.consent[0]}
                 </p>
               )}
+              <label className="mt-4 flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={reminders}
+                  onChange={(e) => setReminders(e.target.checked)}
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--fg)]"
+                />
+                <span className="text-[0.9375rem] leading-snug">
+                  Also remind me when my {props.category === "dental" ? "next check-up" : "next treatment"} is due.{" "}
+                  <span className="text-muted">Optional.</span>
+                </span>
+              </label>
             </div>
 
             <button

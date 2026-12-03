@@ -1,14 +1,24 @@
-import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, lte, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { leads, messages, optOuts } from "@/lib/db/schema";
+import { leads, messages, optOuts, scheduledMessages } from "@/lib/db/schema";
 import { makeReference } from "./reference";
-import { RECEIPT_RANK, type Lead, type Message, type NewLead, type NewMessage, type Store } from "./types";
+import {
+  RECEIPT_RANK,
+  type Lead,
+  type Message,
+  type NewLead,
+  type NewMessage,
+  type ScheduledMessage,
+  type Store,
+} from "./types";
 
 type LeadRow = typeof leads.$inferSelect;
 
 function toLead(row: LeadRow): Lead {
   return { ...row, utm: row.utm ?? null };
 }
+
+const toScheduled = (row: typeof scheduledMessages.$inferSelect) => row as ScheduledMessage;
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
@@ -35,13 +45,77 @@ export function createPostgresStore(): Store {
         }
         throw new Error("Could not save lead");
       },
-      async list({ clientId, limit = 50 } = {}) {
+      async list({ clientId, limit = 50, since } = {}) {
         const rows = await db
           .select()
           .from(leads)
-          .where(clientId ? eq(leads.clientId, clientId) : undefined)
+          .where(and(clientId ? eq(leads.clientId, clientId) : undefined, since ? gte(leads.createdAt, since) : undefined))
           .orderBy(desc(leads.createdAt))
           .limit(limit);
+        return rows.map(toLead);
+      },
+      async get(id) {
+        const [row] = await db.select().from(leads).where(eq(leads.id, id)).limit(1);
+        return row ? toLead(row) : null;
+      },
+      async update(id, patch) {
+        const [row] = await db.update(leads).set(patch).where(eq(leads.id, id)).returning();
+        return row ? toLead(row) : null;
+      },
+      async byReviewCode(code) {
+        const [row] = await db.select().from(leads).where(eq(leads.reviewCode, code)).limit(1);
+        return row ? toLead(row) : null;
+      },
+      async byReferralCode(clientId, code) {
+        const [row] = await db
+          .select()
+          .from(leads)
+          .where(and(eq(leads.clientId, clientId), eq(leads.referralCode, code)))
+          .limit(1);
+        return row ? toLead(row) : null;
+      },
+      async listByPhone(clientId, phone) {
+        const rows = await db
+          .select()
+          .from(leads)
+          .where(and(eq(leads.clientId, clientId), eq(leads.phone, phone)))
+          .orderBy(desc(leads.createdAt))
+          .limit(100);
+        return rows.map(toLead);
+      },
+      async forDesk({ clientId, since, from, to, limit = 300 }) {
+        const rows = await db
+          .select()
+          .from(leads)
+          .where(
+            and(
+              eq(leads.clientId, clientId),
+              or(
+                eq(leads.status, "new"),
+                gte(leads.createdAt, since),
+                gte(leads.statusChangedAt, since),
+                and(gte(leads.appointmentAt, from), lt(leads.appointmentAt, to)),
+              ),
+            ),
+          )
+          .orderBy(desc(leads.createdAt))
+          .limit(limit);
+        return rows.map(toLead);
+      },
+      async appointmentsBetween(from, to, clientIds) {
+        const rows = await db
+          .select()
+          .from(leads)
+          .where(
+            and(
+              eq(leads.status, "booked"),
+              isNotNull(leads.appointmentAt),
+              gte(leads.appointmentAt, from),
+              lt(leads.appointmentAt, to),
+              clientIds ? inArray(leads.clientId, clientIds) : undefined,
+            ),
+          )
+          .limit(1000);
         return rows.map(toLead);
       },
       async latestByPhone(phone, clientIds) {
@@ -94,21 +168,112 @@ export function createPostgresStore(): Store {
         const [row] = await db.update(messages).set(patch).where(eq(messages.id, current.id)).returning();
         return row as Message;
       },
-      async list({ clientId, leadId, limit = 50 } = {}) {
+      async list({ clientId, leadId, limit = 50, since, kinds } = {}) {
         const rows = await db
           .select()
           .from(messages)
-          .where(and(clientId ? eq(messages.clientId, clientId) : undefined, leadId ? eq(messages.leadId, leadId) : undefined))
+          .where(
+            and(
+              clientId ? eq(messages.clientId, clientId) : undefined,
+              leadId ? eq(messages.leadId, leadId) : undefined,
+              since ? gte(messages.createdAt, since) : undefined,
+              kinds ? inArray(messages.kind, kinds) : undefined,
+            ),
+          )
           .orderBy(desc(messages.createdAt))
           .limit(limit);
         return rows as Message[];
       },
       async countSince({ to, kind, since, statuses }) {
+        const kinds = Array.isArray(kind) ? kind : [kind];
         const [row] = await db
           .select({ n: count() })
           .from(messages)
-          .where(and(eq(messages.to, to), eq(messages.kind, kind), gte(messages.createdAt, since), inArray(messages.status, statuses)));
+          .where(and(eq(messages.to, to), inArray(messages.kind, kinds), gte(messages.createdAt, since), inArray(messages.status, statuses)));
         return row?.n ?? 0;
+      },
+    },
+    scheduled: {
+      async enqueue(input) {
+        const now = new Date();
+        // Insert, or re-queue a row that was cancelled (undone). Anything else: already handled.
+        const [row] = await db
+          .insert(scheduledMessages)
+          .values({ ...input, appointmentAt: input.appointmentAt ?? null, status: "queued", createdAt: now, updatedAt: now })
+          .onConflictDoUpdate({
+            target: scheduledMessages.dedupeKey,
+            set: { status: "queued", dueAt: input.dueAt, appointmentAt: input.appointmentAt ?? null, attempts: 0, reason: null, updatedAt: now },
+            setWhere: eq(scheduledMessages.status, "cancelled"),
+          })
+          .returning();
+        return row ? toScheduled(row) : null;
+      },
+      async due(now, { clientIds, limit = 200 } = {}) {
+        const rows = await db
+          .select()
+          .from(scheduledMessages)
+          .where(
+            and(
+              eq(scheduledMessages.status, "queued"),
+              lte(scheduledMessages.dueAt, now),
+              clientIds ? inArray(scheduledMessages.clientId, clientIds) : undefined,
+            ),
+          )
+          .orderBy(asc(scheduledMessages.dueAt))
+          .limit(limit);
+        return rows.map(toScheduled);
+      },
+      async claim(id, now) {
+        const rows = await db
+          .update(scheduledMessages)
+          .set({ status: "sending", attempts: sql`${scheduledMessages.attempts} + 1`, updatedAt: now })
+          .where(and(eq(scheduledMessages.id, id), eq(scheduledMessages.status, "queued")))
+          .returning({ id: scheduledMessages.id });
+        return rows.length === 1;
+      },
+      async release(id, now, dueAt) {
+        await db
+          .update(scheduledMessages)
+          .set({ status: "queued", updatedAt: now, ...(dueAt ? { dueAt } : {}) })
+          .where(and(eq(scheduledMessages.id, id), eq(scheduledMessages.status, "sending")));
+      },
+      async finish(id, patch, now) {
+        await db
+          .update(scheduledMessages)
+          .set({ reason: null, ...patch, updatedAt: now })
+          .where(eq(scheduledMessages.id, id));
+      },
+      async cancel(leadId, kinds, now) {
+        const rows = await db
+          .update(scheduledMessages)
+          .set({ status: "cancelled", updatedAt: now })
+          .where(
+            and(
+              eq(scheduledMessages.leadId, leadId),
+              eq(scheduledMessages.status, "queued"),
+              inArray(scheduledMessages.kind, kinds),
+            ),
+          )
+          .returning({ id: scheduledMessages.id });
+        return rows.length;
+      },
+      async list({ clientId, leadId, leadIds, kinds, since, limit = 500 } = {}) {
+        if (leadIds && leadIds.length === 0) return [];
+        const rows = await db
+          .select()
+          .from(scheduledMessages)
+          .where(
+            and(
+              clientId ? eq(scheduledMessages.clientId, clientId) : undefined,
+              leadId ? eq(scheduledMessages.leadId, leadId) : undefined,
+              leadIds ? inArray(scheduledMessages.leadId, leadIds) : undefined,
+              kinds ? inArray(scheduledMessages.kind, kinds) : undefined,
+              since ? gte(scheduledMessages.updatedAt, since) : undefined,
+            ),
+          )
+          .orderBy(desc(scheduledMessages.updatedAt))
+          .limit(limit);
+        return rows.map(toScheduled);
       },
     },
     optOuts: {

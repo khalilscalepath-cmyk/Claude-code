@@ -77,6 +77,7 @@ export const demoDental = {
       price: 35000,
       durationMinutes: 45,
       description: "Exam, clean and polish, with advice on keeping your gums healthy",
+      recallAfterDays: 182, // [DEMO DATA] recall gap
     },
     {
       id: "whitening",
@@ -119,6 +120,7 @@ export const demoDental = {
       price: 15000,
       durationMinutes: 30,
       description: "A gentle visit for ages 3 to 12",
+      recallAfterDays: 182, // [DEMO DATA] recall gap
     },
   ],
 
@@ -131,6 +133,10 @@ export const demoDental = {
     thu: { open: "08:00", close: "18:00" },
     fri: { open: "08:00", close: "18:00" },
     sat: { open: "09:00", close: "15:00" },
+  },
+
+  referral: {
+    reward: "₦5,000 off your next visit", // [DEMO DATA]
   },
 
   faqs: [

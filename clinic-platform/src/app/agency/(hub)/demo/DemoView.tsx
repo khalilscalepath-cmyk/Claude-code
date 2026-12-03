@@ -6,7 +6,7 @@ import type { SetupStatus } from "@/lib/agency/activity";
 import { api, errorText } from "../../_components/client";
 import { secondsLabel, timeAgo } from "../../_components/format";
 import { ExternalIcon } from "../../_components/icons";
-import { Banner, Button, Card, CardHeader, Field, inputClass, Loading, PageHeader, Stat } from "../../_components/ui";
+import { Banner, Button, buttonClass, Card, CardHeader, Field, inputClass, Loading, PageHeader, Stat } from "../../_components/ui";
 
 interface LeadRow {
   id: string;
@@ -49,6 +49,8 @@ const SETUP_ROWS: { key: keyof SetupStatus; label: string; enables: string }[] =
   { key: "alertEmail", label: "Alert address", enables: "Where that email goes" },
   { key: "ipSalt", label: "IP salt", enables: "Private hashing for the per-device limits" },
   { key: "sessionSecret", label: "Session secret", enables: "Optional extra key for hub sign-ins" },
+  { key: "deskPin", label: "Front-desk PIN", enables: "DESK_PIN: the clinic's own sign-in for /desk" },
+  { key: "cron", label: "Daily messages key", enables: "CRON_SECRET: lets Vercel run reminders, reviews and recalls each morning" },
 ];
 
 const SIMULATE = [
@@ -136,6 +138,25 @@ export function DemoView() {
             ? `Recorded in the sandbox (no WhatsApp keys set). Reference ${res.lead.reference}.`
             : `Booking saved (${res.lead.reference}), but the message didn't go: ${m?.reason ?? "unknown reason"}.`;
       setNote({ tone: m?.status === "failed" || m?.status === "skipped" ? "error" : "ok", text });
+      await load();
+    } catch (e) {
+      setNote({ tone: "error", text: errorText(e) });
+    }
+    setBusy(null);
+  }
+
+  async function runDaily() {
+    setBusy("daily");
+    try {
+      const res = await api<{ summary: { sent: number; skipped: number; waiting: number; failed: number } }>("/api/agency/demo/run-daily", { method: "POST" });
+      const { sent, skipped, waiting } = res.summary;
+      setNote({
+        tone: "ok",
+        text:
+          sent + skipped + waiting === 0
+            ? "Nothing is due right now. Mark a visit completed on the front desk, then run this again after a minute."
+            : `${sent} ${sent === 1 ? "message" : "messages"} recorded (never sent from here), ${skipped} no longer needed${waiting ? `, ${waiting} waiting` : ""}.`,
+      });
       await load();
     } catch (e) {
       setNote({ tone: "error", text: errorText(e) });
@@ -274,6 +295,22 @@ export function DemoView() {
                     {busy === "book" ? "Sending…" : "Send test booking"}
                   </Button>
                 </form>
+              </Card>
+
+              <Card>
+                <CardHeader title="Front desk" sub="What the clinic's team sees: today's bookings, Visit completed and the five numbers for the month." />
+                <div className="flex flex-col gap-3 px-5 py-4">
+                  <a href="/desk" target="_blank" rel="noreferrer" className={`${buttonClass("primary")} w-full`}>
+                    Open the front desk
+                    <ExternalIcon className="size-4" />
+                  </a>
+                  <Button onClick={runDaily} disabled={busy === "daily"} className="w-full">
+                    {busy === "daily" ? "Running…" : "Run the daily messages now"}
+                  </Button>
+                  <p className="text-xs text-muted">
+                    The daily run sends reminders, review reminders and recalls each morning. Run by hand here, it records them in the sandbox only.
+                  </p>
+                </div>
               </Card>
 
               <Card>

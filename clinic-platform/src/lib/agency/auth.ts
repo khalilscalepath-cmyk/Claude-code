@@ -29,16 +29,23 @@ function toBase64Url(bytes: ArrayBuffer): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function sessionKey(pin: string): Promise<CryptoKey> {
-  const material = await crypto.subtle.digest(
-    "SHA-256",
-    encoder.encode(`agency-session|${pin}|${process.env.AGENCY_SESSION_SECRET ?? ""}`),
-  );
+/** A PIN-protected area: the agency hub (12 hours) or the front desk (7 days per device). */
+export interface SessionKind {
+  /** Keeps agency and desk cookies apart even if someone uses the same PIN for both. */
+  prefix: string;
+  hours: number;
+  secret?: string;
+}
+
+const AGENCY: SessionKind = { prefix: "agency-session", hours: SESSION_HOURS, get secret() { return process.env.AGENCY_SESSION_SECRET; } };
+
+async function sessionKey(kind: SessionKind, pin: string): Promise<CryptoKey> {
+  const material = await crypto.subtle.digest("SHA-256", encoder.encode(`${kind.prefix}|${pin}|${kind.secret ?? ""}`));
   return crypto.subtle.importKey("raw", material, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 }
 
-async function signature(pin: string, expires: number): Promise<string> {
-  return toBase64Url(await crypto.subtle.sign("HMAC", await sessionKey(pin), encoder.encode(`v1.${expires}`)));
+async function signature(kind: SessionKind, pin: string, expires: number): Promise<string> {
+  return toBase64Url(await crypto.subtle.sign("HMAC", await sessionKey(kind, pin), encoder.encode(`v1.${expires}`)));
 }
 
 /** Compare two strings without leaking where they differ. */
@@ -50,18 +57,26 @@ function sameText(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function createSession(pin: string, now: Date = new Date()): Promise<{ value: string; expires: Date }> {
-  const expires = now.getTime() + SESSION_HOURS * 3_600_000;
-  return { value: `${expires}.${await signature(pin, expires)}`, expires: new Date(expires) };
+export async function createSessionFor(kind: SessionKind, pin: string, now: Date = new Date()): Promise<{ value: string; expires: Date }> {
+  const expires = now.getTime() + kind.hours * 3_600_000;
+  return { value: `${expires}.${await signature(kind, pin, expires)}`, expires: new Date(expires) };
 }
 
-export async function verifySession(value: string | undefined | null, pin: string, now: Date = new Date()): Promise<boolean> {
+export async function verifySessionFor(kind: SessionKind, value: string | undefined | null, pin: string, now: Date = new Date()): Promise<boolean> {
   if (!value) return false;
   const [expiresText, sig] = value.split(".");
   const expires = Number(expiresText);
   if (!Number.isFinite(expires) || !sig || expires <= now.getTime()) return false;
-  if (expires > now.getTime() + SESSION_HOURS * 3_600_000 + 60_000) return false;
-  return sameText(sig, await signature(pin, expires));
+  if (expires > now.getTime() + kind.hours * 3_600_000 + 60_000) return false;
+  return sameText(sig, await signature(kind, pin, expires));
+}
+
+export function createSession(pin: string, now: Date = new Date()) {
+  return createSessionFor(AGENCY, pin, now);
+}
+
+export function verifySession(value: string | undefined | null, pin: string, now: Date = new Date()) {
+  return verifySessionFor(AGENCY, value, pin, now);
 }
 
 /** Constant-time PIN check (compares hashes, so length doesn't leak either). */

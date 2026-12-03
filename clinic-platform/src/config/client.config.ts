@@ -59,6 +59,12 @@ const serviceSchema = z.object({
   description: z.string().max(140).optional(),
   /** Optional photo for this treatment's card (portrait, about 4:5). The clinic's own photo only. */
   image: localPhoto.optional(),
+  /**
+   * For repeat treatments: days after a visit until the patient is due again (e.g. 182 for a
+   * 6-month check-up). Patients who agreed to reminders get one recall message on that day.
+   * Leave out for one-off treatments.
+   */
+  recallAfterDays: z.number().int().min(7).max(730).optional(),
 });
 
 export const clientConfigSchema = z
@@ -173,6 +179,17 @@ export const clientConfigSchema = z
     }),
 
     faqs: z.array(z.object({ q: z.string().min(5), a: z.string().min(5) })).max(10),
+
+    /**
+     * Friend referrals (SOP 4). After a patient taps "It was great", they get a personal
+     * booking link to share, and both get this reward. Leave out to skip the referral message.
+     */
+    referral: z
+      .object({
+        /** What both people get, finishing "you'll both get …", e.g. "₦5,000 off your next visit". */
+        reward: z.string().min(3).max(60),
+      })
+      .optional(),
   })
   .superRefine((c, ctx) => {
     const ids = c.services.map((s) => s.id);
@@ -194,6 +211,14 @@ export const clientConfigSchema = z
     }
     // Demo photos are strangers from a photo library: never on a real clinic's page.
     if (c.mode === "live") {
+      // Every patient is sent this link after a visit, so it must be the clinic's own.
+      if (/DEMO_DATA|example\.(com|org)/i.test(c.clinic.googleReviewUrl)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["clinic", "googleReviewUrl"],
+          message: "Use the clinic's own Google review link (see docs/SOPs.md → SOP 4), not the demo one.",
+        });
+      }
       const photos = [
         { path: ["clinic", "heroImage"], src: c.clinic.heroImage?.src },
         { path: ["clinic", "logo"], src: c.clinic.logo?.src },

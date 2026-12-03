@@ -1,4 +1,4 @@
-# WhatsApp and email setup (Milestone 2)
+# WhatsApp and email setup (Milestones 2 and 4)
 
 The booking page confirms every request on WhatsApp within seconds and emails the front desk.
 Without keys it runs in the sandbox: the patient sees a preview of the message on screen and
@@ -119,3 +119,167 @@ hour from one device (by a one-way hash of its IP, salted with `IP_HASH_SALT`).
 
 Clinics with `primaryChannel: "sms"` stay in the sandbox for now: the preview shows on screen and
 the front-desk email still goes out. An SMS provider is added when the first US/UK clinic signs.
+
+## 6. After the booking: six more templates (Milestone 4)
+
+These go out on their own once the front desk uses `/desk` (SOPs 2 to 4). Create each one in
+WhatsApp Manager exactly as below: the body must match `VISIT_TEMPLATES` in
+`src/lib/messaging/visit-templates.ts` word for word (a test checks this file against it).
+Language as for the confirmation (`WHATSAPP_TEMPLATE_LANG`). Each name can be changed with its
+environment variable.
+
+Every message is checked again just before it goes: nothing is sent after STOP, to a patient
+who didn't tick the consent box, between 8pm and 8am clinic time, or when the visit was undone,
+moved or cancelled. Recall and the review reminder share a limit of one a week per patient.
+
+### B. Booked: `booking_confirmed` (Utility)
+
+Sent when the front desk taps **Confirm**, **Change time** or **Book again**, and for a visit
+added at the desk for a later day. Env: `WHATSAPP_TEMPLATE_BOOKED`.
+
+```
+You're booked for {{1}} on {{2}} at {{3}} at {{4}}, {{5}}. Directions: {{6}}. Reply here if you need to change anything.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | treatment | Check-up, scale and polish |
+| `{{2}}` | day | Fri 4 Dec |
+| `{{3}}` | time | 9:30am |
+| `{{4}}` | clinic name | Bright Smile Dental |
+| `{{5}}` | address | 00 Aminu Kano Crescent, Wuse II, Abuja |
+| `{{6}}` | maps link | https://maps.google.com/?q=Wuse+II+Abuja |
+
+Buttons: none.
+
+### E. Day-before reminder: `appointment_reminder` (Utility)
+
+Sent at about 9am the day before (skipped if the booked message went out in the last 18 hours).
+Env: `WHATSAPP_TEMPLATE_REMINDER`.
+
+```
+Hi {{1}}, a reminder that you're booked at {{2}} tomorrow at {{3}} for {{4}}. Tap a button below to let us know.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | first name | Amaka |
+| `{{2}}` | clinic name | Bright Smile Dental |
+| `{{3}}` | time | 9:30am |
+| `{{4}}` | treatment | check-up, scale and polish |
+
+Buttons, **Quick reply**, in this order: `I'll be there` · `Change time`
+
+### G. Missed visit: `missed_visit` (Utility)
+
+Sent one minute after **Didn't come** (time to undo). Env: `WHATSAPP_TEMPLATE_NO_SHOW`.
+
+```
+Hi {{1}}, we missed you at {{2}} on {{3}}. No problem, these things happen. Would {{4}} or {{5}} work instead? Reply here and we'll book it.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | first name | Amaka |
+| `{{2}}` | clinic name | Bright Smile Dental |
+| `{{3}}` | appointment day | Thu 3 Dec |
+| `{{4}}` | next open day | tomorrow |
+| `{{5}}` | the open day after | Sat 5 Dec |
+
+Buttons: none.
+
+### K. Thank you and review: `visit_thank_you` (Utility)
+
+Sent to **every** patient one minute after **Visit completed** (no review gating). Env:
+`WHATSAPP_TEMPLATE_REVIEW`.
+
+```
+Thank you for visiting {{1}}, {{2}}. How was your visit? If you have a minute, a quick Google review helps other people in {{3}} find us.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | clinic name | Bright Smile Dental |
+| `{{2}}` | first name | Amaka |
+| `{{3}}` | city | Abuja |
+
+Buttons, in this order:
+
+1. **Quick reply** `It was great` (sends the referral message L)
+2. **Quick reply** `Something wasn't right` (apology, and an email to the manager)
+3. **Visit website**, dynamic URL: `https://<your site>/r/{{1}}`, text `Leave a Google review`,
+   sample `https://clinic-growth-demo.vercel.app/r/k3m9x2q7pa`
+
+The `/r/` link records that the patient opened it, then forwards to the clinic's Google review
+form (`clinic.googleReviewUrl`). Use the site's real domain: the one in `SITE_URL`, or the
+Vercel production domain.
+
+### K2. Review reminder: `review_reminder` (Marketing)
+
+Sent once, on the morning of day 3, only if the review link wasn't opened and the patient
+didn't say something was wrong. Env: `WHATSAPP_TEMPLATE_REVIEW_REMINDER`.
+
+```
+Hi {{1}}, if you didn't get a chance yet, here's the link to share how your visit to {{2}} went. Thank you.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | first name | Amaka |
+| `{{2}}` | clinic name | Bright Smile Dental |
+
+Button: **Visit website**, dynamic URL `https://<your site>/r/{{1}}`, text `Leave a Google review`.
+
+### H. Recall: `recall_due` (Marketing)
+
+Sent when the treatment's recall gap has passed (e.g. 6 months for a check-up), **only** to
+patients who ticked "Also remind me when my next check-up is due" (or agreed at the desk), and
+not if they've booked again since. At most 200 a day per clinic. Env: `WHATSAPP_TEMPLATE_RECALL`.
+
+```
+Hi {{1}}, it's been about {{2}} since your last {{3}} at {{4}}. Would you like to book your next one? Tap below to pick a time that suits.
+```
+
+| Variable | Means | Sample |
+|---|---|---|
+| `{{1}}` | first name | Amaka |
+| `{{2}}` | time since the visit | 6 months |
+| `{{3}}` | treatment | check-up, scale and polish |
+| `{{4}}` | clinic name | Bright Smile Dental |
+
+Buttons, **Quick reply**, in this order: `Book my visit` · `Stop reminders`
+
+### Replies that need no template
+
+When the patient taps a button, the answer goes back inside WhatsApp's 24-hour window, so it is
+plain text: the referral link after **It was great**, the apology after **Something wasn't
+right**, "See you on …" after **I'll be there**, the booking link after **Book my visit**, and
+the confirmation after **Stop reminders**.
+
+## 7. The daily run (`CRON_SECRET`)
+
+`vercel.json` asks Vercel to call `/api/cron/reactivate` every day at 09:00 UTC (10am in Abuja
+and Lagos). It sends the reminders, review reminders and recalls that are due. Vercel signs the
+call with `CRON_SECRET`; without it (or with fewer than 16 characters) the run refuses to start.
+
+1. Vercel → Project → Settings → Environment Variables → add `CRON_SECRET`: any random string
+   of 16 or more characters. Never share it.
+2. Redeploy. Vercel → Project → Settings → Cron Jobs shows the job and its last run.
+
+The thank-you (K), booked (B) and missed-visit (G) messages don't wait for the daily run: they
+go from the front-desk screen itself.
+
+## 8. A clinic's own booking system (`VISIT_WEBHOOK_SECRET`, optional)
+
+If the clinic already marks visits as done in its own software, it can call
+`POST /api/webhooks/visit-completed` instead of the front desk tapping **Visit completed**:
+
+```
+Authorization: Bearer <VISIT_WEBHOOK_SECRET>
+Content-Type: application/json
+
+{ "phone": "+2348031234567", "reference": "BSD-7K2QM" }
+```
+
+`reference` is optional (the latest confirmed booking from that number is used). The secret
+must be 16 or more characters; without it the endpoint doesn't exist (404).

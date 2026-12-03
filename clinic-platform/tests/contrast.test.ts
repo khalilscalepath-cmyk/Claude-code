@@ -69,7 +69,8 @@ describe("colour contrast", () => {
 
   it("lets demo clinics use demo photos but never a live clinic", () => {
     assert.equal(clientConfigSchema.safeParse(demoDental).success, true);
-    const live = clientConfigSchema.safeParse({ ...demoDental, mode: "live" });
+    const ownReviewLink = { ...demoDental.clinic, googleReviewUrl: "https://g.page/r/CbrightSmile/review" };
+    const live = clientConfigSchema.safeParse({ ...demoDental, mode: "live", clinic: ownReviewLink });
     assert.equal(live.success, false);
     const messages = live.error?.issues.map((i) => i.message) ?? [];
     assert.ok(messages.length > 0 && messages.every((m) => /Demo photos can't be used/.test(m)));
@@ -78,9 +79,28 @@ describe("colour contrast", () => {
     const ownPhotos = clientConfigSchema.safeParse({
       ...demoDental,
       mode: "live",
-      clinic: { ...demoDental.clinic, heroImage: { src: "/clients/bright-smile/hero.webp", alt: "Our reception" } },
+      clinic: { ...ownReviewLink, heroImage: { src: "/clients/bright-smile/hero.webp", alt: "Our reception" } },
       services: demoDental.services.map((svc) => ({ ...svc, image: undefined })),
     });
     assert.equal(ownPhotos.success, true);
+  });
+
+  it("stops a live clinic going out with the demo Google review link", () => {
+    const live = clientConfigSchema.safeParse({
+      ...demoDental,
+      mode: "live",
+      clinic: { ...demoDental.clinic, heroImage: undefined },
+      services: demoDental.services.map((svc) => ({ ...svc, image: undefined })),
+    });
+    assert.equal(live.success, false);
+    assert.deepEqual(live.error?.issues.map((i) => i.path.join(".")), ["clinic.googleReviewUrl"]);
+  });
+
+  it("rejects a recall gap that isn't a sensible number of days", () => {
+    const bad = clientConfigSchema.safeParse({
+      ...demoDental,
+      services: demoDental.services.map((svc, i) => (i === 0 ? { ...svc, recallAfterDays: 2 } : svc)),
+    });
+    assert.equal(bad.success, false);
   });
 });

@@ -4,9 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, inputClass } from "../_components/ui";
 
-/** Only send people back to a hub page, never to another site. */
+/** Only send people back to this site's hub or front-desk screen, never to another site or the login page. */
 function safeNext(value: string | null): string {
-  return value && /^\/agency(\/|\?|$)/.test(value) && !value.startsWith("/agency/login") ? value : "/agency";
+  return value && /^\/(agency|desk)(\/|\?|$)/.test(value) && !value.startsWith("/agency/login") && !value.startsWith("/desk/login") ? value : "/agency";
 }
 
 export function LoginForm() {
