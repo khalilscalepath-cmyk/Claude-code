@@ -153,7 +153,7 @@ export const scheduledMessages = pgTable(
     leadId: uuid("lead_id")
       .notNull()
       .references(() => leads.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"booked" | "reminder" | "no_show" | "review" | "review_reminder" | "recall">().notNull(),
+    kind: text("kind").$type<"booked" | "reminder" | "no_show" | "review" | "review_reminder" | "recall" | "confirmation">().notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     status: text("status").$type<"queued" | "sending" | "sent" | "skipped" | "cancelled" | "failed">().notNull().default("queued"),
     dedupeKey: text("dedupe_key").notNull(),

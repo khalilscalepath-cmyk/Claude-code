@@ -101,7 +101,7 @@ export type ConfirmationOutcome = "sent" | "sandbox" | "skipped" | "failed";
 export function clinicAlert(
   client: ClientConfig,
   lead: Lead,
-  outcome: { status: ConfirmationOutcome; reason?: string | null },
+  outcome: { status: ConfirmationOutcome; reason?: string | null; retrying?: boolean },
 ): { subject: string; text: string } {
   const when = whenText(client, lead);
   const reply = whatsappLink(
@@ -115,7 +115,11 @@ export function clinicAlert(
         ? "Sandbox mode: no WhatsApp message was sent. Reply by hand."
         : outcome.status === "skipped"
           ? `No confirmation was sent (${outcome.reason ?? "skipped"}). Reply by hand if needed.`
-          : `The WhatsApp confirmation didn't go out (${outcome.reason ?? "error"}). Reply by hand now.`;
+          : `The WhatsApp confirmation didn't go out (${outcome.reason ?? "error"}). Reply by hand now. ${
+              outcome.retrying
+                ? "WhatsApp was busy, so we'll try again over the next 30 minutes. If it still doesn't go through, the front desk screen will say so."
+                : "WhatsApp didn't go through. Call them."
+            }`;
   const voucher = lead.voucherCode ? `\nOffer: ${lead.voucherCode}` : "";
   return {
     subject: `New booking request: ${lead.name}, ${lead.treatmentName}, ${when}`,

@@ -4,17 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run check:copy && npm run check:design && node scripts/migrate-on-build.mjs",
+    "prebuild": "npm run check:copy && npm run check:design && npm run check:logs && tsx scripts/build-gate.ts && node scripts/migrate-on-build.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check:copy": "node scripts/check-copy.mjs",
     "test": "tsx --test --test-reporter=spec tests/*.test.ts",
-    "check": "npm run typecheck && npm run lint && npm run check:copy && npm run check:design && npm test",
+    "check": "npm run typecheck && npm run lint && npm run check:copy && npm run check:design && npm run check:logs && npm test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "check:design": "node scripts/check-design.mjs"
+    "check:design": "node scripts/check-design.mjs",
+    "check:logs": "node scripts/check-logs.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

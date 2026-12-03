@@ -6,7 +6,7 @@
 import type { ClientConfig } from "@/config/client.config";
 import { UNDO_MS } from "@/lib/followup/actions";
 import { DELIVERED, DEMO_SEED_SOURCE, isDemoSeed } from "@/lib/followup/dispatch";
-import type { Lead, LeadStatus, ScheduledMessage, Store } from "@/lib/leads/types";
+import type { Lead, LeadStatus, Message, MessageKind, ScheduledMessage, Store } from "@/lib/leads/types";
 import { appointmentText } from "@/lib/messaging/visit-templates";
 import { whenText } from "@/lib/messaging/templates";
 import { formatPhone } from "@/lib/phone";
@@ -41,6 +41,13 @@ export interface DeskRow {
   note: string;
   /** Extra facts shown as quiet text: "Referred by Amaka Obi", "Added at the desk". */
   tags: string[];
+  /** A message that didn't reach anyone and needs a call, e.g. "WhatsApp didn't go through. Call them." */
+  alert: string | null;
+  /**
+   * When the booking's status last changed (ISO), or null. Sent back with every action, so a
+   * second device acting on an old view gets "Already done on another device".
+   */
+  version: string | null;
   /** Undo is possible until this time (ISO), for 1 minute after Visit completed or Didn't come. */
   undoUntil: string | null;
   primary: RowAction | null;
@@ -85,6 +92,29 @@ const median = (values: number[]): number | null => {
 
 const SOURCE_TAG: Record<string, string> = { desk: "Added at the desk", referral: "Referral" };
 
+/** Messages where a call is the fallback when WhatsApp fails (SOPs 2 and 3). */
+const CALL_IF_FAILED: MessageKind[] = ["confirmation", "booked", "reminder", "no_show"];
+export const WHATSAPP_FAILED = "WhatsApp didn't go through. Call them.";
+export const MANAGER_EMAIL_FAILED = "The email to the manager didn't go through. Tell the manager to call them.";
+
+/**
+ * Did the last message to this patient fail for good? Shown on the row until a later message
+ * goes through. Nothing is shown while another try is still queued.
+ */
+export function deliveryAlert(lead: Lead, rows: ScheduledMessage[], messages: Message[]): string | null {
+  if (lead.status === "lost" || lead.status === "cancelled") return null;
+  const feedbackAt = lead.feedbackAt;
+  if (lead.feedback === "problem" && feedbackAt && messages.some((m) => m.kind === "clinic_alert" && m.status === "failed" && m.createdAt >= feedbackAt)) {
+    return MANAGER_EMAIL_FAILED;
+  }
+  const last = messages
+    .filter((m) => m.direction === "out" && m.channel !== "email" && m.status !== "skipped")
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  if (!last || last.status !== "failed" || !CALL_IF_FAILED.includes(last.kind)) return null;
+  const tryingAgain = rows.some((r) => r.kind === last.kind && (r.status === "queued" || r.status === "sending"));
+  return tryingAgain ? null : WHATSAPP_FAILED;
+}
+
 function sourceTag(lead: Lead): string | null {
   // [DEMO DATA] seeds carry their pretend source after "demo_seed_".
   const source = isDemoSeed(lead) ? lead.source.slice(DEMO_SEED_SOURCE.length + 1) : lead.source;
@@ -104,6 +134,7 @@ function rowFor(
   client: ClientConfig,
   lead: Lead,
   rows: ScheduledMessage[],
+  messages: Message[],
   referrer: Lead | null,
   now: Date,
   today: string,
@@ -199,6 +230,8 @@ function rowFor(
     appointment: appt,
     note,
     tags,
+    alert: deliveryAlert(lead, rows, messages),
+    version: lead.statusChangedAt?.toISOString() ?? null,
     undoUntil: undoOpen ? new Date(changed + UNDO_MS).toISOString() : null,
     primary,
     menu,
@@ -252,11 +285,18 @@ export async function deskOverview(store: Store, client: ClientConfig, now: Date
   const scheduled = await store.scheduled.list({ leadIds: leads.map((l) => l.id), limit: 5000 });
   const byLead = new Map<string, ScheduledMessage[]>();
   for (const row of scheduled) byLead.set(row.leadId, [...(byLead.get(row.leadId) ?? []), row]);
+  // Messages from the last 45 days cover every booking on the screen (30 days ahead, a week back).
+  const ids = new Set(leads.map((l) => l.id));
+  const messagesByLead = new Map<string, Message[]>();
+  for (const m of await store.messages.list({ clientId: client.id, since: new Date(now.getTime() - 45 * 86_400_000), limit: 5000 })) {
+    if (m.leadId && ids.has(m.leadId)) messagesByLead.set(m.leadId, [...(messagesByLead.get(m.leadId) ?? []), m]);
+  }
   const referrers = new Map<string, Lead | null>();
   for (const id of new Set(leads.map((l) => l.referredByLeadId).filter((x): x is string => Boolean(x)))) {
     referrers.set(id, await store.leads.get(id));
   }
-  const view = (l: Lead) => rowFor(client, l, byLead.get(l.id) ?? [], l.referredByLeadId ? referrers.get(l.referredByLeadId) ?? null : null, now, today);
+  const view = (l: Lead) =>
+    rowFor(client, l, byLead.get(l.id) ?? [], messagesByLead.get(l.id) ?? [], l.referredByLeadId ? referrers.get(l.referredByLeadId) ?? null : null, now, today);
 
   const isRequest = (l: Lead) => l.status === "new" || l.status === "contacted";
   const apptToday = (l: Lead) => l.appointmentAt !== null && l.appointmentAt >= startToday && l.appointmentAt < startTomorrow;

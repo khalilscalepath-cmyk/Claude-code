@@ -283,3 +283,17 @@ Content-Type: application/json
 
 `reference` is optional (the latest confirmed booking from that number is used). The secret
 must be 16 or more characters; without it the endpoint doesn't exist (404).
+
+## 9. Phase 2 drafts (not submitted, not sent by the software)
+
+These are written so the wording is agreed before anything is built. The front desk sends them
+by hand today (SOP 8). Don't submit them to Meta until the matching feature is built.
+
+| Name | Category | Body | Variables |
+|---|---|---|---|
+| `missed_call` (N) | Utility | Hi, this is {{1}}. We missed your call and we're sorry. Reply here with what you need, or book a time at {{2}}. | 1 clinic name, 2 booking link |
+
+Phase 2 settings, listed in `.env.example` but not read by the code yet:
+`MISSED_CALL_WEBHOOK_SECRET` (a phone line that reports missed calls), `META_PIXEL_ID`,
+`META_CONVERSIONS_TOKEN` and `GOOGLE_ADS_CONVERSION_ID` (sending confirmed bookings back to ad
+platforms, SOP 10).

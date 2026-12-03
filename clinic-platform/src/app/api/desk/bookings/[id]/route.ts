@@ -1,23 +1,29 @@
 import { z } from "zod";
 import { deskClient, deskGuarded, fail, json, readJson, sendQueued } from "@/lib/desk/api";
-import { cancelBooking, changeTime, confirmBooking, markNoShow, markVisitCompleted, undoOutcome } from "@/lib/followup/actions";
+import { runDeskAction } from "@/lib/desk/act";
 import { getStore } from "@/lib/leads/store";
 
 /** Long enough to send the thank-you after the 1-minute Undo window. */
 export const maxDuration = 120;
 
+const common = {
+  clientId: z.string().max(64).optional(),
+  /** The row's version as this screen saw it (src/lib/desk/act.ts). */
+  seen: z.string().max(40).nullable().optional(),
+};
 const slot = { date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), minutes: z.number().int().min(0).max(24 * 60 - 1) };
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("confirm"), clientId: z.string().max(64).optional(), ...slot }),
-  z.object({ action: z.literal("change"), clientId: z.string().max(64).optional(), ...slot }),
-  z.object({ action: z.enum(["complete", "no_show", "undo", "cancel"]), clientId: z.string().max(64).optional() }),
+  z.object({ action: z.literal("confirm"), ...common, ...slot }),
+  z.object({ action: z.literal("change"), ...common, ...slot }),
+  z.object({ action: z.enum(["complete", "no_show", "undo", "cancel"]), ...common }),
 ]);
 
 type Params = { params: Promise<{ id: string }> };
 
 /**
- * POST /api/desk/bookings/<id>  { action, date?, minutes? }
+ * POST /api/desk/bookings/<id>  { action, date?, minutes?, seen? }
  * confirm / change (with a time), complete (Visit completed), no_show (Didn't come), undo, cancel.
+ * 409 with conflict: true when another device changed the booking first.
  */
 export function POST(request: Request, { params }: Params) {
   return deskGuarded(request, async () => {
@@ -31,23 +37,10 @@ export function POST(request: Request, { params }: Params) {
     if (!client) return fail("No clinic is set up on this site", 404);
 
     const store = await getStore();
-    const now = new Date();
-    const data = input.data;
-    const result =
-      data.action === "confirm"
-        ? await confirmBooking(store, client, id, { date: data.date, minutes: data.minutes }, now)
-        : data.action === "change"
-          ? await changeTime(store, client, id, { date: data.date, minutes: data.minutes }, now)
-          : data.action === "complete"
-            ? await markVisitCompleted(store, client, id, now)
-            : data.action === "no_show"
-              ? await markNoShow(store, client, id, now)
-              : data.action === "undo"
-                ? await undoOutcome(store, client, id, now)
-                : await cancelBooking(store, client, id, now);
-    if (!result.ok) return fail(result.error, result.status);
+    const result = await runDeskAction(store, client, id, input.data, new Date());
+    if (!result.ok) return fail(result.error, result.status, result.conflict ? { conflict: true } : {});
     sendQueued(store, id, result);
-    console.info(`[desk] ${data.action}`);
+    console.info(`[desk] ${input.data.action}`);
     return json({ ok: true, status: result.lead.status });
   });
 }

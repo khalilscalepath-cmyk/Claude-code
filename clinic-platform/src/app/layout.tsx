@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import { getActiveClient } from "@/config/client.config";
 import "./globals.css";
 
 // Atkinson Hyperlegible was designed for low-vision readers: clear letterforms
@@ -21,6 +22,8 @@ const atkinson = Atkinson_Hyperlegible_Next({
 export const metadata: Metadata = {
   title: "Book a visit",
   formatDetection: { telephone: false },
+  // Read by the error screen (a client component), so it can offer the clinic's WhatsApp.
+  other: { "clinic-name": getActiveClient().clinic.name, "clinic-whatsapp": getActiveClient().clinic.whatsapp },
 };
 
 // Every page must be fully prerendered: this is what keeps first load fast.

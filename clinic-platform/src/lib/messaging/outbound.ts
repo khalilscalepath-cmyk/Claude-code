@@ -6,6 +6,11 @@ import type { ClientConfig } from "@/config/client.config";
 import type { Lead, Message, MessageKind, Store } from "@/lib/leads/types";
 import { whatsappEnv } from "./env";
 import { sendTemplate, sendText, type TemplateButtonParam } from "./whatsapp";
+import { classifySendError } from "./failures";
+import { scrub } from "@/lib/log";
+
+/** A recorded message. `retry` is set on a failed send when another try could work. */
+export type Delivered = Message & { retry?: boolean };
 
 export interface DeliverOptions {
   now?: Date;
@@ -24,7 +29,7 @@ export async function deliverTemplate(
   store: Store,
   message: { kind: MessageKind; template: string; bodyParams: string[]; buttons: TemplateButtonParam[]; preview: string },
   { now = new Date(), sandbox = false }: DeliverOptions = {},
-): Promise<Message> {
+): Promise<Delivered> {
   const env = envFor(client, sandbox);
   const base = {
     clientId: client.id,
@@ -50,8 +55,10 @@ export async function deliverTemplate(
     return store.messages.create({ ...base, template: message.template, provider: "whatsapp", providerMessageId: id, status: "sent", error: null, sentAt: new Date() });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[whatsapp] ${message.kind} message failed: ${reason}`);
-    return store.messages.create({ ...base, template: message.template, provider: "whatsapp", providerMessageId: null, status: "failed", error: reason, sentAt: null });
+    const { retry, kind } = classifySendError(error);
+    console.error(`[whatsapp] ${message.kind} message failed (${kind}): ${scrub(reason)}`);
+    const failed = await store.messages.create({ ...base, template: message.template, provider: "whatsapp", providerMessageId: null, status: "failed", error: reason, sentAt: null });
+    return { ...failed, retry };
   }
 }
 
@@ -75,7 +82,7 @@ export async function deliverText(
     return store.messages.create({ ...base, provider: "whatsapp", providerMessageId: id, status: "sent", error: null, sentAt: new Date() });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[whatsapp] ${kind} reply failed: ${reason}`);
+    console.error(`[whatsapp] ${kind} reply failed: ${scrub(reason)}`);
     return store.messages.create({ ...base, provider: "whatsapp", providerMessageId: null, status: "failed", error: reason, sentAt: null });
   }
 }

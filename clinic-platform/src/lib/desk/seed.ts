@@ -9,7 +9,7 @@
 import type { ClientConfig } from "@/config/client.config";
 import { DEMO_SEED_SOURCE, isDemoSeed } from "@/lib/followup/dispatch";
 import { makeReference, randomCode } from "@/lib/leads/reference";
-import type { Lead, LeadStatus, ScheduledKind, Store } from "@/lib/leads/types";
+import type { Lead, LeadStatus, VisitKind, Store } from "@/lib/leads/types";
 import { visitMessage } from "@/lib/messaging/visit-templates";
 import { addDays, toMinutes, weekdayOf, type TimeWindowId } from "@/lib/schedule";
 import { localParts, monthWindows, morningOf, zonedTime } from "@/lib/zoned";
@@ -145,7 +145,7 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
   }
 
   /** A message that already went out: a recorded message plus a finished queue row. */
-  async function sent(kind: ScheduledKind, lead: Lead, at: Date) {
+  async function sent(kind: VisitKind, lead: Lead, at: Date) {
     const msg = visitMessage(kind, client, lead, at, { recallDays: recallService.recallAfterDays ?? 182 });
     const message = await store.messages.create({
       clientId: client.id,
@@ -173,7 +173,7 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
     });
     if (row && (await store.scheduled.claim(row.id, at))) await store.scheduled.finish(row.id, { status: "sent", messageId: message.id }, at);
   }
-  async function queue(kind: ScheduledKind, lead: Lead, dueAt: Date) {
+  async function queue(kind: VisitKind, lead: Lead, dueAt: Date) {
     await store.scheduled.enqueue({
       clientId: client.id,
       leadId: lead.id,

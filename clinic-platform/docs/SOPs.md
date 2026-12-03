@@ -14,6 +14,9 @@ SOP first.
 | [5. Co-build swap](#sop-5-co-build-swap-agency) | Demo → clinic's own page, without rewriting code | Agency | Milestone 1 (config), Milestone 3 (checklists) |
 | [6. Find and audit a clinic](#sop-6-find-and-audit-a-clinic-agency) | Owners don't know where patients slip away | Agency | Milestone 3 (tracker, audit, report) |
 | [7. Sales call with the live demo](#sop-7-sales-call-with-the-live-demo-agency) | Owners hear a pitch instead of feeling the fix | Agency | Milestone 3 (demo controls, checklist) |
+| [8. Missed calls](#sop-8-missed-calls-ai-employee-5-phase-2) | Callers who get no answer ring the next clinic | Front desk | By hand (Phase 2) |
+| [9. Front-desk coaching and call notes](#sop-9-front-desk-coaching-and-call-notes-ai-employee-6-phase-2) | Curious callers hang up without a time | Front desk / manager | By hand (Phase 2) |
+| [10. Ads and offers](#sop-10-ads-and-offers-ai-employee-7-phase-2) | Vague offers; no idea which ads bring patients | Manager / agency | By hand; bookings by source in Milestone 5 |
 
 The four clinic SOPs work as one system: the booking (1) creates the patient record that the
 reply (2), recall (3) and review/referral (4) steps all use. A referral (4) arrives as a new
@@ -455,13 +458,131 @@ say "AI", "bot", "agent", "automation" or "dashboard" to an owner.
 
 ---
 
-## Phase 2 SOPs (write before building)
+## SOP 8: Missed calls (AI Employee #5, Phase 2)
 
-Write these by hand first, the same way, before Milestone 5 builds anything:
+**Purpose:** a patient who rings and gets no answer usually rings the next clinic. Calling back
+within 10 minutes, and sending a WhatsApp if that fails, wins most of them back.
 
-- **#5 Missed calls:** what the front desk does when a call is missed (call back within 10
-  minutes, then WhatsApp template).
-- **#6 Front-desk coaching:** the call and chat script the best receptionist uses, and the
-  weekly 15-minute review of three real conversations.
-- **#7 Ads and offers:** how the clinic picks one offer a month, writes it in plain words a
-  12-year-old understands, and checks what nearby competitors offer.
+**Trigger:** a missed call on the clinic phone during opening hours, or a voicemail.
+
+**Owner:** front desk. The manager checks the log once a week.
+
+**Target:** every missed call called back within 10 minutes in opening hours; calls missed
+after closing called back by 9am the next opening day.
+
+**Steps (front desk)**
+
+1. Every 30 minutes, and straight after you finish with a patient, check the phone's missed
+   calls. Ignore numbers you know are not patients (suppliers, staff).
+2. Call back within 10 minutes. Start with: "Hello, this is {your_name} from {clinic_name}.
+   We just missed your call. How can I help?"
+3. If they want a visit, book it in the appointment book and tap **Add a visit** on `/desk`
+   with their day and time (ask "Can we send you the details on WhatsApp?" and tick the box
+   only if they say yes). Template B goes out by itself.
+4. If they don't pick up, send template N on WhatsApp once. Don't call again the same day
+   unless they reply.
+5. Calls missed after closing: send template N the next morning after 8am, then call at 9am.
+6. Write one line in the missed-call log (paper or a shared sheet): time of the call, time you
+   called back, and what happened (booked / question answered / no answer / not a patient).
+   Never write medical details there.
+
+**Template**
+
+> **N. Missed call (by hand; draft for Meta, not submitted yet)**
+> Hi, this is {clinic_name}. We missed your call and we're sorry. Reply here with what you need,
+> or book a time at {booking_link}.
+
+**What gets logged:** each missed call with the call-back time and outcome. The manager counts
+missed calls per week and how many became bookings; the agency audit's "missed calls" leak
+uses the same two numbers.
+
+**Done when:** every missed call from today has a call back or template N, and a line in the log.
+
+**Later (not built yet):** when the clinic's phone line can report missed calls (a VoIP number
+or a call-forwarding service), template N can go out on its own within a minute, and the call
+can show on `/desk` with a **Call back** button. Until then this SOP is done by hand.
+
+---
+
+## SOP 9: Front-desk coaching and call notes (AI Employee #6, Phase 2)
+
+**Purpose:** the way the front desk answers a call or chat decides whether a curious person
+books. The best receptionist's words, written down and practised, lift everyone else.
+
+**Trigger:** every call or chat about prices or booking. A 15-minute review once a week.
+
+**Owner:** front desk for the notes; the manager runs the weekly review.
+
+**The call, in five steps (what the best receptionist does)**
+
+1. **Greet and name.** "Good morning, {clinic_name}, this is {your_name}. Who am I speaking with?"
+2. **Ask what's going on.** "What made you call today?" Let them finish.
+3. **Answer the price question with the visit.** Give the price from the website, then what it
+   includes: "The check-up is ₦{price}, and that includes the scale and polish and the dentist
+   looking at everything."
+4. **Offer two times.** "I can see you Thursday at 10am or Saturday at 11am. Which suits you?"
+   Never ask "When would you like to come?"
+5. **Confirm and send.** Repeat the day and time, ask "Can we send you the details on WhatsApp?",
+   and add it on `/desk`.
+
+If they say "Let me think about it": "Of course. Shall I hold Thursday 10am for you until this
+evening?" Then write a note and send template C later if they go quiet.
+
+**Call notes (one line per call or chat)**
+
+Write, in the notes book or shared sheet: date, first name, what they wanted, the outcome
+(booked / thinking / price too high / went elsewhere / not a patient), and the reason if they
+didn't book. No medical details, no full phone numbers in the sheet.
+
+**Weekly 15-minute review (manager)**
+
+1. Pick three conversations from the week: one that booked, one that didn't, one awkward one.
+2. Read or replay each against the five steps. Note one thing that worked and one thing to try.
+3. Count the outcomes in the notes for the week: how many booked, and the top reason people
+   didn't.
+4. Agree one change for next week (for example, offer two times on every call) and write it at
+   the top of next week's notes page.
+
+**Done when:** every call or chat has a one-line note, and the weekly review happened with one
+agreed change.
+
+**Later (not built yet):** a **Note** on each `/desk` booking, and a weekly summary of reasons
+people didn't book, so the review takes five minutes.
+
+---
+
+## SOP 10: Ads and offers (AI Employee #7, Phase 2)
+
+**Purpose:** one clear offer a month, said in plain words, brings in more first visits than
+several vague ones. Knowing where each booking came from shows which ads are worth the money.
+
+**Trigger:** the last week of each month (plan next month's offer); any time an ad is running.
+
+**Owner:** the manager, with the agency.
+
+**Steps**
+
+1. **Check the numbers first.** In the agency hub, open **Bookings by source** for last month:
+   how many bookings came from each ad, link and referral, and how many were confirmed.
+2. **Look at three nearby clinics.** Note what they offer this month and their price for the
+   same treatment. Don't copy; pick something they don't do.
+3. **Pick one offer** for one treatment. It must be real, have an end date, and cost the clinic
+   less than a new patient is worth (the agency audit shows that value).
+4. **Write it so a 12-year-old understands it.** One line, with the treatment, the price or
+   saving and the end date: "Check-up, scale and polish for ₦15,000 until 30 June."
+   No "best", no "world-class", no medical promises.
+5. **Tag every link.** Each ad or post links to the booking page with its own tags, so the
+   booking shows where it came from:
+   `?utm_source=instagram&utm_medium=paid&utm_campaign=june-checkup`. Use the same campaign name
+   in the ad manager.
+6. **Put the offer on the page** as the clinic's voucher (agency: SOP 5 config) and set its end
+   date.
+7. **After two weeks, look again.** If an ad has spent money and brought no confirmed bookings,
+   pause it and try a different picture or line, not a bigger budget.
+
+**Done when:** next month has one written offer with an end date, every live ad link is tagged,
+and last month's bookings by source are noted.
+
+**Later (not built yet):** sending confirmed bookings back to the ad platforms (Meta and Google
+conversion tracking) so they can find more people like them. No ad-tracking code is on the
+clinic's pages until this is built and agreed, with a cookie notice if it needs one.

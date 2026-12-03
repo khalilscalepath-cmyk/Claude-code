@@ -30,9 +30,17 @@ export type ActionResult =
       /** Send what's due for this booking after this many ms (after the Undo window). */
       sendAfterMs?: number;
     }
-  | { ok: false; status: 400 | 404 | 409; error: string };
+  | {
+      ok: false;
+      status: 400 | 404 | 409;
+      error: string;
+      /** The booking is no longer in the state this action needs: someone else got there first. */
+      conflict?: boolean;
+    };
 
-const fail = (status: 400 | 404 | 409, error: string): ActionResult => ({ ok: false, status, error });
+// A 409 here means the booking changed under us (another device, the visit-completed link).
+const fail = (status: 400 | 404 | 409, error: string): ActionResult => ({ ok: false, status, error, conflict: status === 409 });
+const TOO_LATE: ActionResult = { ok: false, status: 409, error: "Too late to undo. The message has gone to the patient." };
 
 async function load(store: Store, client: ClientConfig, leadId: string): Promise<Lead | null> {
   const lead = await store.leads.get(leadId);
@@ -154,11 +162,9 @@ export async function undoOutcome(store: Store, client: ClientConfig, leadId: st
   const lead = await load(store, client, leadId);
   if (!lead) return fail(404, "Booking not found");
   if (lead.status !== "completed" && lead.status !== "no_show") return fail(409, "Nothing to undo");
-  if (!lead.statusChangedAt || now.getTime() - lead.statusChangedAt.getTime() > UNDO_MS + 5_000) {
-    return fail(409, "Too late to undo. The message has gone to the patient.");
-  }
+  if (!lead.statusChangedAt || now.getTime() - lead.statusChangedAt.getTime() > UNDO_MS + 5_000) return TOO_LATE;
   const rows = await store.scheduled.list({ leadId: lead.id, kinds: ["review", "no_show"] });
-  if (rows.some((r) => r.status === "sending" || r.status === "sent")) return fail(409, "Too late to undo. The message has gone to the patient.");
+  if (rows.some((r) => r.status === "sending" || r.status === "sent")) return TOO_LATE;
   await store.scheduled.cancel(lead.id, AFTER_VISIT, now);
   const updated = await store.leads.update(lead.id, {
     status: lead.appointmentAt ? "booked" : "new",

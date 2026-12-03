@@ -2,6 +2,7 @@ import { runAfter } from "@/lib/defer";
 import { getStore } from "@/lib/leads/store";
 import { verifySignature } from "@/lib/messaging/whatsapp";
 import { handleWhatsAppWebhook } from "@/lib/messaging/webhook";
+import { logFailure } from "@/lib/log";
 
 /**
  * WhatsApp Cloud API webhook. Set this URL and WHATSAPP_VERIFY_TOKEN in the Meta app
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
       const summary = await handleWhatsAppWebhook(payload as Parameters<typeof handleWhatsAppWebhook>[0], await getStore());
       console.info(`[whatsapp] webhook: ${JSON.stringify(summary)}`);
     } catch (error) {
-      console.error("[whatsapp] webhook failed", error instanceof Error ? error.message : error);
+      logFailure("whatsapp", "webhook", error);
     }
   });
   return new Response("OK", { status: 200 });

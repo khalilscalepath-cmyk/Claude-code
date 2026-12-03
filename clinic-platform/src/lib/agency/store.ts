@@ -1,3 +1,4 @@
+import { withQueryTimeout } from "@/lib/db/timeout";
 import { createAgencyMemoryStore } from "./memory-store";
 import type { AgencyStore } from "./types";
 
@@ -5,7 +6,7 @@ import type { AgencyStore } from "./types";
 export async function getAgencyStore(): Promise<AgencyStore> {
   if (process.env.DATABASE_URL) {
     const { createAgencyPostgresStore } = await import("./postgres-store");
-    return createAgencyPostgresStore();
+    return withQueryTimeout(createAgencyPostgresStore());
   }
   return createAgencyMemoryStore();
 }

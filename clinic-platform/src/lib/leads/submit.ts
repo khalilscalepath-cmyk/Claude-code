@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { getActiveClient, getBookableClientIds, getClient } from "@/config/client.config";
-import { sendClinicAlert, sendConfirmation, type ConfirmationResult } from "@/lib/messaging/send";
+import { previousConfirmation, sendClinicAlert, sendConfirmation, type ConfirmationResult } from "@/lib/messaging/send";
 import { hashIp } from "@/lib/ip";
 import { normalizePhone, phoneError } from "@/lib/phone";
 import { isBookable } from "@/lib/schedule";
 import { leadInputSchema, MIN_HUMAN_SUBMIT_MS } from "./input";
 import { makeReference } from "./reference";
 import { getStore } from "./store";
+import { logFailure, scrub } from "@/lib/log";
 
 export type FieldErrors = Partial<Record<string, string[]>>;
 
@@ -23,7 +24,7 @@ export type SubmitResult =
         message: MessagePreview | null;
       };
     }
-  | { status: 400 | 429 | 500; body: { ok: false; error: string; fieldErrors?: FieldErrors } };
+  | { status: 400 | 429 | 500; body: { ok: false; error: string; fieldErrors?: FieldErrors; /** Ties a 500 to its log line. */ code?: string } };
 
 export interface SubmitContext {
   now?: Date;
@@ -37,6 +38,12 @@ export interface SubmitContext {
 
 /** More than this many requests from one device in an hour is not a patient. */
 export const MAX_LEADS_PER_IP_PER_HOUR = 5;
+/**
+ * A second request from the same number at the same clinic within this time is the same
+ * request sent twice (a dropped connection, a second tap): same reference, nothing sent again.
+ * Changes after that go through WhatsApp (SOP 2).
+ */
+export const DUPLICATE_WINDOW_MS = 30 * 60_000;
 
 const invalid = (error: string, fieldErrors?: FieldErrors): SubmitResult => ({
   status: 400,
@@ -100,6 +107,22 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
   let lead;
   try {
     store = await getStore();
+    const since = now.getTime() - DUPLICATE_WINDOW_MS;
+    const earlier = (await store.leads.listByPhone(client.id, phone)).find(
+      (l) => l.consentSource === "website" && l.createdAt.getTime() >= since && l.status !== "lost" && l.status !== "cancelled",
+    );
+    if (earlier) {
+      console.info(`[lead] ${earlier.reference} sent again, nothing new saved or sent`);
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          lead: { id: earlier.id, reference: earlier.reference, receivedAt: earlier.createdAt.toISOString() },
+          storage: store.kind,
+          message: await previousConfirmation(client, earlier, store),
+        },
+      };
+    }
     if (ipHash && (await store.leads.countByIpSince(ipHash, new Date(now.getTime() - 3_600_000))) >= MAX_LEADS_PER_IP_PER_HOUR) {
       return {
         status: 429,
@@ -139,10 +162,10 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
     // No personal details in logs.
     console.info(`[lead] ${lead.reference} saved for ${client.id} (${store.kind})`);
   } catch (error) {
-    console.error("[lead] save failed", error instanceof Error ? error.message : error);
+    const code = logFailure("lead", "save booking", error);
     return {
       status: 500,
-      body: { ok: false, error: "We couldn't save your request. Please message us on WhatsApp instead." },
+      body: { ok: false, error: `We couldn't save your request. Please message us on WhatsApp instead. Error code ${code}.`, code },
     };
   }
 
@@ -151,16 +174,20 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
   let message: MessagePreview | null = null;
   let confirmation: Promise<ConfirmationResult>;
   try {
+    // The front-desk email waits for the send itself, so it can say if WhatsApp failed after the screen was answered.
+    let settled: Promise<ConfirmationResult> | null = null;
     const result = await sendConfirmation(client, lead, store, {
       now: ctx.now ? () => now : undefined,
       timeoutMs: ctx.sendTimeoutMs,
       defer: ctx.defer,
+      settled: (final) => (settled = final),
     });
     message = result;
-    confirmation = Promise.resolve(result);
+    const failed = (error: unknown): ConfirmationResult => ({ ...result, status: "failed", seconds: null, reason: error instanceof Error ? error.message : String(error) });
+    confirmation = (settled ?? Promise.resolve(result)).catch(failed);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[whatsapp] confirmation for ${lead.reference} crashed: ${reason}`);
+    console.error(`[whatsapp] confirmation for ${lead.reference} crashed: ${scrub(reason)}`);
     confirmation = Promise.resolve({
       status: "failed",
       channel: client.primaryChannel,
@@ -171,7 +198,7 @@ export async function submitLead(raw: unknown, ctx: SubmitContext = {}): Promise
     });
   }
   const alert = sendClinicAlert(client, lead, confirmation, store).catch((error: unknown) =>
-    console.error(`[email] alert for ${lead.reference} crashed:`, error instanceof Error ? error.message : error),
+    logFailure("email", `alert for ${lead.reference}`, error),
   );
   if (ctx.defer) ctx.defer(alert);
   else await alert;

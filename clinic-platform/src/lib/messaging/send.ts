@@ -5,9 +5,11 @@
 import type { ClientConfig } from "@/config/client.config";
 import type { Lead, MessageStatus, Store } from "@/lib/leads/types";
 import { sendEmail } from "./email";
-import { resendEnv, whatsappEnv } from "./env";
+import { resendEnv, whatsappEnv, type WhatsAppEnv } from "./env";
+import { classifySendError, nextRetryAt } from "./failures";
 import { clinicAlert, confirmationParams, confirmationText, QUICK_REPLIES } from "./templates";
 import { sendTemplate } from "./whatsapp";
+import { scrub } from "@/lib/log";
 
 export interface ConfirmationResult {
   /** sent: on its way to the patient. sending: still waiting on WhatsApp (finishes in the background).
@@ -19,6 +21,8 @@ export interface ConfirmationResult {
   preview: string;
   buttons: string[];
   reason: string | null;
+  /** WhatsApp was busy: another try is queued for a couple of minutes from now. */
+  retrying?: boolean;
 }
 
 /** Only real sends count: sandbox previews never reach a phone. */
@@ -40,6 +44,53 @@ export interface SendOptions {
   timeoutMs?: number;
   /** Keep work running after the response (Next.js `after`). */
   defer?: (work: Promise<unknown>) => void;
+  /** Gets the send itself, which can finish after the screen is answered (for the front-desk email). */
+  settled?: (final: Promise<ConfirmationResult>) => void;
+}
+
+type Attempt = { ok: true; seconds: number } | { ok: false; reason: string; retry: boolean };
+
+/**
+ * One try at the confirmation template, recorded as a message. Used for the first try and for
+ * the queued tries after it (src/lib/followup/dispatch.ts).
+ */
+export async function attemptConfirmation(client: ClientConfig, lead: Lead, store: Store, env: WhatsAppEnv, now: () => Date = () => new Date()): Promise<Attempt> {
+  const message = await store.messages.create({
+    clientId: client.id,
+    leadId: lead.id,
+    direction: "out",
+    channel: client.primaryChannel,
+    kind: "confirmation",
+    to: lead.phone,
+    body: confirmationText(client, lead),
+    template: env.confirmationTemplate,
+    provider: "whatsapp",
+    providerMessageId: null,
+    status: "sending",
+    error: null,
+    sentAt: null,
+    createdAt: now(),
+  });
+  try {
+    const { id } = await sendTemplate(env, {
+      to: lead.phone,
+      name: env.confirmationTemplate,
+      language: env.templateLanguage,
+      bodyParams: confirmationParams(client, lead),
+      quickReplyPayloads: QUICK_REPLIES.map((b) => b.id),
+    });
+    const at = now();
+    const seconds = (at.getTime() - lead.createdAt.getTime()) / 1000;
+    await store.messages.update(message.id, { status: "sent", providerMessageId: id, sentAt: at });
+    await store.leads.recordResponse(lead.id, at, seconds);
+    return { ok: true, seconds };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const { retry, kind } = classifySendError(error);
+    await store.messages.update(message.id, { status: "failed", error: reason });
+    console.error(`[whatsapp] confirmation for ${lead.reference} failed (${kind}): ${scrub(reason)}`);
+    return { ok: false, reason, retry };
+  }
 }
 
 const sleep = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms));
@@ -48,7 +99,7 @@ export async function sendConfirmation(
   client: ClientConfig,
   lead: Lead,
   store: Store,
-  { now = () => new Date(), timeoutMs = 4000, defer }: SendOptions = {},
+  { now = () => new Date(), timeoutMs = 4000, defer, settled }: SendOptions = {},
 ): Promise<ConfirmationResult> {
   const preview = confirmationText(client, lead);
   const buttons = QUICK_REPLIES.map((b) => b.label);
@@ -91,34 +142,45 @@ export async function sendConfirmation(
     return { ...base, status: "skipped", seconds: null, reason: limit };
   }
 
-  const message = await record("sending", { provider: "whatsapp" });
-  const attempt: Promise<ConfirmationResult> = sendTemplate(env, {
-    to: lead.phone,
-    name: env.confirmationTemplate,
-    language: env.templateLanguage,
-    bodyParams: confirmationParams(client, lead),
-    quickReplyPayloads: QUICK_REPLIES.map((b) => b.id),
-  }).then(
-    async ({ id }) => {
-      const at = now();
-      const seconds = (at.getTime() - lead.createdAt.getTime()) / 1000;
-      await store.messages.update(message.id, { status: "sent", providerMessageId: id, sentAt: at });
-      await store.leads.recordResponse(lead.id, at, seconds);
-      return { ...base, status: "sent" as const, seconds, reason: null };
-    },
-    async (error: unknown) => {
-      const reason = error instanceof Error ? error.message : String(error);
-      await store.messages.update(message.id, { status: "failed", error: reason });
-      console.error(`[whatsapp] confirmation for ${lead.reference} failed: ${reason}`);
-      return { ...base, status: "failed" as const, seconds: null, reason };
-    },
-  );
+  const attempt: Promise<ConfirmationResult> = attemptConfirmation(client, lead, store, env, now).then(async (outcome) => {
+    if (outcome.ok) return { ...base, status: "sent" as const, seconds: outcome.seconds, reason: null };
+    // WhatsApp was busy: try again in a couple of minutes (up to 3 more times, SOP 2).
+    const dueAt = outcome.retry ? nextRetryAt(0, now()) : null;
+    const queued = dueAt
+      ? await store.scheduled.enqueue({ clientId: client.id, leadId: lead.id, kind: "confirmation", dueAt, dedupeKey: `${lead.id}:confirmation` })
+      : null;
+    return { ...base, status: "failed" as const, seconds: null, reason: outcome.reason, retrying: queued !== null };
+  });
+  settled?.(attempt);
 
   const finished = await Promise.race([attempt, sleep(timeoutMs)]);
   if (finished) return finished;
   // WhatsApp is slow: answer the patient's screen now and let the send finish in the background.
   defer?.(attempt);
   return { ...base, status: "sending", seconds: null, reason: null };
+}
+
+/**
+ * What the patient was told the first time, for a request sent twice (a dropped connection,
+ * a second tap). Nothing is sent again.
+ */
+export async function previousConfirmation(client: ClientConfig, lead: Lead, store: Store): Promise<ConfirmationResult> {
+  const base = { channel: client.primaryChannel, preview: confirmationText(client, lead), buttons: QUICK_REPLIES.map((b) => b.label) } as const;
+  const [last] = await store.messages.list({ leadId: lead.id, kinds: ["confirmation"], limit: 1 });
+  switch (last?.status) {
+    case "sent":
+    case "delivered":
+    case "read":
+      return { ...base, status: "sent", seconds: lead.responseSeconds, reason: null };
+    case "sandbox":
+      return { ...base, status: "sandbox", seconds: lead.responseSeconds, reason: null };
+    case "skipped":
+      return { ...base, status: "skipped", seconds: null, reason: last.error === "patient opted out" ? "opted out" : last.error };
+    case "failed":
+      return { ...base, status: "failed", seconds: null, reason: last.error };
+    default:
+      return { ...base, status: "sending", seconds: null, reason: null };
+  }
 }
 
 /** Email the front desk about the new booking, saying whether the confirmation went out. */
@@ -130,7 +192,7 @@ export async function sendClinicAlert(
 ): Promise<void> {
   const result = await confirmation;
   const outcome =
-    result.status === "sending" ? { status: "sent" as const } : { status: result.status, reason: result.reason };
+    result.status === "sending" ? { status: "sent" as const } : { status: result.status, reason: result.reason, retrying: result.retrying };
   const { subject, text } = clinicAlert(client, lead, outcome);
   const to = client.clinic.alertEmail ?? process.env.CLINIC_ALERT_EMAIL?.trim() ?? "";
   const env = resendEnv();
@@ -153,7 +215,7 @@ export async function sendClinicAlert(
     await store.messages.create({ ...base, provider: "resend", providerMessageId: id, status: "sent", error: null, sentAt: new Date() });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[email] alert for ${lead.reference} failed: ${reason}`);
+    console.error(`[email] alert for ${lead.reference} failed: ${scrub(reason)}`);
     await store.messages.create({ ...base, provider: "resend", providerMessageId: null, status: "failed", error: reason, sentAt: null });
   }
 }

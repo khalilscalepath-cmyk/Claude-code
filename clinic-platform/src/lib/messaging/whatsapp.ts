@@ -6,6 +6,8 @@ export class WhatsAppError extends Error {
   constructor(
     message: string,
     readonly code?: number,
+    /** The HTTP status WhatsApp answered with, when it answered at all. */
+    readonly httpStatus?: number,
   ) {
     super(message);
     this.name = "WhatsAppError";
@@ -23,7 +25,7 @@ async function postMessage(env: WhatsAppEnv, payload: object, timeoutMs: number)
     messages?: { id: string }[];
     error?: { message?: string; code?: number };
   } | null;
-  if (!response.ok) throw new WhatsAppError(data?.error?.message ?? `WhatsApp returned HTTP ${response.status}`, data?.error?.code);
+  if (!response.ok) throw new WhatsAppError(data?.error?.message ?? `WhatsApp returned HTTP ${response.status}`, data?.error?.code, response.status);
   const id = data?.messages?.[0]?.id;
   if (!id) throw new WhatsAppError("WhatsApp did not return a message id");
   return { id };

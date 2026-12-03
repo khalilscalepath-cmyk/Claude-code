@@ -2,8 +2,9 @@ import { createSessionFor, LOCKOUT_MINUTES, MAX_FAILURES, pinMatches } from "@/l
 import { getAgencyStore } from "@/lib/agency/store";
 import { DESK_COOKIE, DESK_SESSION, DESK_SESSION_DAYS, deskAccess } from "@/lib/desk/auth";
 import { fail, json, readJson } from "@/lib/desk/api";
-import { perRequest } from "@/lib/http";
+import { NO_STORE, perRequest } from "@/lib/http";
 import { hashIp, requestIp } from "@/lib/ip";
+import { crossSiteRefusal } from "@/lib/api-guard";
 
 function cookie(request: Request, value: string, maxAgeSeconds: number): string {
   const secure = request.url.startsWith("https:") || Boolean(process.env.VERCEL);
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   if (access.status === "off") return new Response("Not found", { status: 404 });
   if (access.status === "too_short") return fail("DESK_PIN is too short. Use at least 8 characters.", 503);
   if (access.status === "agency") return fail("Sign in with the agency PIN", 409);
+  const refused = crossSiteRefusal(request, NO_STORE);
+  if (refused) return refused;
 
   const parsed = await readJson(request);
   if (!parsed.ok) return parsed.response;
@@ -54,5 +57,7 @@ export async function POST(request: Request) {
 /** DELETE /api/desk/session → signs this device out of /desk. */
 export async function DELETE(request: Request) {
   await perRequest();
+  const refused = crossSiteRefusal(request, NO_STORE);
+  if (refused) return refused;
   return json({ ok: true }, 200, { "Set-Cookie": cookie(request, "", 0) });
 }

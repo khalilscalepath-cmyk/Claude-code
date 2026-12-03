@@ -19,6 +19,7 @@ import {
   remindersStopText,
   siteUrl,
 } from "./visit-templates";
+import { scrub } from "@/lib/log";
 
 interface WebhookMessage {
   from?: string;
@@ -73,7 +74,7 @@ async function alertManager(client: ClientConfig, lead: Lead, store: Store, sand
     await store.messages.create({ ...base, provider: "resend", providerMessageId: id, status: "sent", error: null, sentAt: new Date() });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(`[email] manager alert failed: ${reason}`);
+    console.error(`[email] manager alert failed: ${scrub(reason)}`);
     await store.messages.create({ ...base, provider: "resend", providerMessageId: null, status: "failed", error: reason, sentAt: null });
   }
 }

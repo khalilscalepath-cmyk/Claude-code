@@ -4,7 +4,7 @@
  * Template bodies must match what Meta approved word for word (docs/whatsapp-templates.md).
  */
 import type { ClientConfig } from "@/config/client.config";
-import type { Lead, ScheduledKind } from "@/lib/leads/types";
+import type { Lead, VisitKind } from "@/lib/leads/types";
 import { formatPhone } from "@/lib/phone";
 import { formatClock, formatDate, upcomingDays } from "@/lib/schedule";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -16,7 +16,7 @@ export type TemplateButton =
   | { type: "url"; label: string };
 
 export interface VisitTemplate {
-  kind: ScheduledKind;
+  kind: VisitKind;
   /** Environment variable that can rename the approved template, and the default name. */
   env: string;
   defaultName: string;
@@ -37,7 +37,7 @@ export type ButtonId =
 
 const REVIEW_BUTTON: TemplateButton = { type: "url", label: "Leave a Google review" };
 
-export const VISIT_TEMPLATES: Record<ScheduledKind, VisitTemplate> = {
+export const VISIT_TEMPLATES: Record<VisitKind, VisitTemplate> = {
   booked: {
     kind: "booked",
     env: "WHATSAPP_TEMPLATE_BOOKED",
@@ -105,7 +105,7 @@ export const VISIT_TEMPLATES: Record<ScheduledKind, VisitTemplate> = {
 };
 
 /** The approved template name for a kind (renamed with its environment variable). */
-export function templateName(kind: ScheduledKind): string {
+export function templateName(kind: VisitKind): string {
   const t = VISIT_TEMPLATES[kind];
   return process.env[t.env]?.trim() || t.defaultName;
 }
@@ -167,7 +167,7 @@ export function nextOpenDays(client: ClientConfig, now: Date): [string, string] 
 // ---- Template parameters ----
 
 export interface VisitMessage {
-  kind: ScheduledKind;
+  kind: VisitKind;
   template: string;
   bodyParams: string[];
   /** In order: quick replies carry "<BUTTON>:<lead id>", the URL button carries the review code. */
@@ -178,7 +178,7 @@ export interface VisitMessage {
 }
 
 export function visitMessage(
-  kind: ScheduledKind,
+  kind: VisitKind,
   client: ClientConfig,
   lead: Lead,
   now: Date,

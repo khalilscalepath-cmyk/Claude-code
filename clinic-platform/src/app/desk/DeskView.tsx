@@ -162,16 +162,19 @@ function DeskScreen({ clientId }: { clientId: string | null }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  async function post(url: string, body: Record<string, unknown>): Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string[]> }> {
+  async function post(
+    url: string,
+    body: Record<string, unknown>,
+  ): Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string[]>; conflict?: boolean }> {
     try {
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, clientId: data?.clinic.id }) });
       if (res.status === 401) {
         location.reload();
         return { ok: false, error: "Sign in again" };
       }
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; fieldErrors?: Record<string, string[]> } | null;
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; fieldErrors?: Record<string, string[]>; conflict?: boolean } | null;
       if (res.ok && json?.ok) return { ok: true };
-      return { ok: false, error: json?.error ?? "Couldn't save that. Try again.", fieldErrors: json?.fieldErrors };
+      return { ok: false, error: json?.error ?? "Couldn't save that. Try again.", fieldErrors: json?.fieldErrors, conflict: json?.conflict === true };
     } catch {
       return { ok: false, error: "No connection. Check your internet and try again." };
     }
@@ -179,8 +182,16 @@ function DeskScreen({ clientId }: { clientId: string | null }) {
 
   async function act(row: DeskRow, action: RowAction, slot?: { date: string; minutes: number }) {
     setBusyId(row.id);
-    const result = await post(`/api/desk/bookings/${row.id}`, { action: action === "book_again" ? "change" : action, ...slot });
+    const result = await post(`/api/desk/bookings/${row.id}`, { action: action === "book_again" ? "change" : action, seen: row.version, ...slot });
     setBusyId(null);
+    if (!result.ok && result.conflict) {
+      // Another phone or tablet got there first: close the sheet and show the booking as it is now.
+      setSheet(null);
+      setSheetError(null);
+      setNotice({ text: result.error, tone: "error" });
+      await load();
+      return;
+    }
     if (!result.ok) {
       if (slot) setSheetError(result.error);
       else setNotice({ text: result.error, tone: "error" });

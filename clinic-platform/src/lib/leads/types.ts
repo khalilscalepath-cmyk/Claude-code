@@ -191,9 +191,14 @@ export type NewMessage = Omit<Message, "id" | "createdAt" | "deliveredAt" | "rea
 
 export type MessagePatch = Partial<Pick<Message, "status" | "providerMessageId" | "error" | "sentAt">>;
 
-/** Messages that go out later, on their own (SOPs 3 and 4). */
-export type ScheduledKind = "booked" | "reminder" | "no_show" | "review" | "review_reminder" | "recall";
-export const SCHEDULED_KINDS: ScheduledKind[] = ["booked", "reminder", "no_show", "review", "review_reminder", "recall"];
+/** The messages after a booking is confirmed (SOPs 3 and 4), each with its own template. */
+export type VisitKind = "booked" | "reminder" | "no_show" | "review" | "review_reminder" | "recall";
+/**
+ * Messages that go out later, on their own: the visit messages, and another try at the
+ * instant confirmation when WhatsApp was busy (SOP 2).
+ */
+export type ScheduledKind = VisitKind | "confirmation";
+export const SCHEDULED_KINDS: ScheduledKind[] = ["booked", "reminder", "no_show", "review", "review_reminder", "recall", "confirmation"];
 /** queued → sending (claimed by one run) → sent / skipped / failed. cancelled = undone at the desk. */
 export type ScheduledStatus = "queued" | "sending" | "sent" | "skipped" | "cancelled" | "failed";
 

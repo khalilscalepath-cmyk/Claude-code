@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { logFailure } from "@/lib/log";
 
 /**
  * Run work after the response has been sent, so the patient's screen isn't kept waiting.
@@ -9,6 +10,6 @@ export function runAfter(work: Promise<unknown> | (() => Promise<unknown>)): voi
   try {
     after(task);
   } catch {
-    void task().catch((error: unknown) => console.error("[after]", error instanceof Error ? error.message : error));
+    void task().catch((error: unknown) => logFailure("after", "background task", error));
   }
 }

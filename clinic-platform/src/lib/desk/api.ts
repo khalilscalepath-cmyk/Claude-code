@@ -6,6 +6,8 @@ import type { Store } from "@/lib/leads/types";
 import { runAfter } from "@/lib/defer";
 import { NO_STORE, perRequest } from "@/lib/http";
 import { requireDesk } from "./auth";
+import { logFailure } from "@/lib/log";
+import { crossSiteRefusal, readJsonBody } from "@/lib/api-guard";
 
 export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
@@ -15,12 +17,10 @@ export function fail(error: string, status: number, extra: Record<string, unknow
   return json({ ok: false, error, ...extra }, status);
 }
 
+/** The request body as JSON: JSON content type only, at most 16 KB (src/lib/api-guard.ts). */
 export async function readJson(request: Request): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
-  try {
-    return { ok: true, body: await request.json() };
-  } catch {
-    return { ok: false, response: fail("Send JSON", 400) };
-  }
+  const read = await readJsonBody(request);
+  return read.ok ? read : { ok: false, response: fail(read.error, read.status) };
 }
 
 /**
@@ -35,11 +35,13 @@ export async function deskGuarded(request: Request, handler: () => Promise<Respo
     for (const [k, v] of Object.entries(NO_STORE)) headers.set(k, v);
     return new Response(denied.body, { status: denied.status, headers });
   }
+  const refused = crossSiteRefusal(request, NO_STORE);
+  if (refused) return refused;
   try {
     return await handler();
   } catch (error) {
-    console.error("[desk] request failed", error instanceof Error ? error.message : error);
-    return fail("Something went wrong saving that. Try again.", 500);
+    const code = logFailure("desk", "request", error);
+    return fail(`Something went wrong saving that. Try again. Error code ${code}.`, 500, { code });
   }
 }
 

@@ -12,7 +12,9 @@ export function getDb(): Db | null {
   if (!globalForDb.__db) {
     // prepare:false works with pooled connections (Neon, Supabase, PgBouncer).
     // max:1 because each serverless instance handles one request at a time.
-    const sql = postgres(url, { prepare: false, max: 1 });
+    // connect_timeout: give up on an unreachable database after 10 s instead of hanging.
+    // idle_timeout / max_lifetime: let the pooler recycle connections a paused instance left open.
+    const sql = postgres(url, { prepare: false, max: 1, connect_timeout: 10, idle_timeout: 20, max_lifetime: 60 * 30 });
     globalForDb.__db = drizzle(sql, { schema });
   }
   return globalForDb.__db;

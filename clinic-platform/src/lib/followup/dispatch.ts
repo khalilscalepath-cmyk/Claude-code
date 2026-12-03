@@ -6,13 +6,22 @@
  * runs at once (or a double tap) can't send the same message twice. Each row is checked again
  * just before sending, because things change: the visit was undone, the patient replied STOP,
  * booked again, or already opened the review link.
+ *
+ * When WhatsApp is busy or slow, the row goes back in the queue and is tried up to 3 more times
+ * over about 30 minutes (src/lib/messaging/failures.ts). The instant confirmation joins the
+ * queue only for those tries. When WhatsApp says no for good, the front desk sees
+ * "WhatsApp didn't go through. Call them." on that booking.
  */
 import { getClient, type ClientConfig } from "@/config/client.config";
 import type { Lead, MessageStatus, ScheduledKind, ScheduledMessage, Store } from "@/lib/leads/types";
 import { deliverTemplate } from "@/lib/messaging/outbound";
+import { whatsappEnv } from "@/lib/messaging/env";
+import { nextRetryAt } from "@/lib/messaging/failures";
+import { attemptConfirmation } from "@/lib/messaging/send";
 import { visitMessage } from "@/lib/messaging/visit-templates";
 import { addDays } from "@/lib/schedule";
 import { isQuietHours, localParts } from "@/lib/zoned";
+import { logFailure } from "@/lib/log";
 
 const HOUR = 3_600_000;
 /** Source of the made-up bookings shown on the demo front desk ("demo_seed", "demo_seed_desk"). */
@@ -26,6 +35,8 @@ export const DELIVERED: MessageStatus[] = ["sending", "sent", "delivered", "read
 export const RECALL_DAILY_CAP = 200;
 /** Messages that are late by more than this are no longer right to send ("we missed you on Thu"). */
 const STALE_AFTER = 3 * DAY;
+/** "We've got your request" is only right soon after the request. After this, the desk calls. */
+const CONFIRMATION_STALE_AFTER = 2 * HOUR;
 
 export interface DispatchOptions {
   now?: Date;
@@ -63,6 +74,15 @@ async function decide(row: ScheduledMessage, lead: Lead | null, client: ClientCo
 
   const sameAppointment = row.appointmentAt?.getTime() === lead.appointmentAt?.getTime();
   switch (row.kind) {
+    case "confirmation": {
+      // Another try at the instant confirmation after WhatsApp was busy.
+      if (lead.status !== "new" && lead.status !== "contacted") return { skip: "front desk already took it from here" };
+      if (now.getTime() - lead.createdAt.getTime() > CONFIRMATION_STALE_AFTER) return { skip: "too late to send" };
+      const earlier = await store.messages.list({ leadId: lead.id, kinds: ["confirmation"], limit: 20 });
+      if (earlier.some((m) => DELIVERED.includes(m.status))) return { skip: "already confirmed" };
+      return { send: true };
+    }
+
     case "booked":
       if (lead.status !== "booked") return { skip: "booking no longer confirmed" };
       if (!sameAppointment) return { skip: "booking moved" };
@@ -150,7 +170,8 @@ export async function dispatchDue(store: Store, options: DispatchOptions = {}): 
       count("clinic not on this site");
       continue;
     }
-    if (quietHours && isQuietHours(client.timeZone, now)) {
+    // A confirmation answers a request the patient just sent, so it goes at any hour.
+    if (quietHours && row.kind !== "confirmation" && isQuietHours(client.timeZone, now)) {
       summary.waiting++;
       count("quiet hours (8pm to 8am)");
       continue;
@@ -160,7 +181,24 @@ export async function dispatchDue(store: Store, options: DispatchOptions = {}): 
       count("daily recall limit");
       continue;
     }
+    // Tries before this one. Read before claiming: claiming counts one more.
+    const triesBefore = row.attempts;
     if (!(await store.scheduled.claim(row.id, now))) continue; // another run has it
+    // The confirmation's first try happened before it was queued, so its queued tries are all retries.
+    const retriesBefore = row.kind === "confirmation" ? triesBefore + 1 : triesBefore;
+    const retryOrFail = async (retry: boolean, messageId: string | null) => {
+      const at = retry ? nextRetryAt(retriesBefore, now) : null;
+      if (at) {
+        await store.scheduled.release(row.id, now, at);
+        summary.waiting++;
+        count("WhatsApp busy, trying again");
+        return;
+      }
+      const reason = retry ? "WhatsApp still busy after 3 more tries" : "WhatsApp did not accept the message";
+      await store.scheduled.finish(row.id, { status: "failed", reason, messageId }, now);
+      summary.failed++;
+      count(reason);
+    };
 
     try {
       const lead = await store.leads.get(row.leadId);
@@ -178,18 +216,35 @@ export async function dispatchDue(store: Store, options: DispatchOptions = {}): 
         continue;
       }
       let target = lead!;
-      if ((row.kind === "review" || row.kind === "review_reminder") && !target.reviewCode) {
+      if (row.kind === "confirmation") {
+        const env = sandbox || client.primaryChannel !== "whatsapp" ? null : whatsappEnv();
+        if (!env) {
+          await store.scheduled.finish(row.id, { status: "skipped", reason: "WhatsApp is not set up" }, now);
+          summary.skipped++;
+          count("WhatsApp is not set up");
+          continue;
+        }
+        const outcome = await attemptConfirmation(client, target, store, env, () => now);
+        if (!outcome.ok) {
+          await retryOrFail(outcome.retry, null);
+          continue;
+        }
+        await store.scheduled.finish(row.id, { status: "sent" }, now);
+        summary.sent++;
+        summary.byKind.confirmation = (summary.byKind.confirmation ?? 0) + 1;
+        continue;
+      }
+      const kind = row.kind;
+      if ((kind === "review" || kind === "review_reminder") && !target.reviewCode) {
         const { randomCode } = await import("@/lib/leads/reference");
         target = (await store.leads.update(target.id, { reviewCode: randomCode(10) })) ?? target;
       }
-      const message = visitMessage(row.kind, client, target, now, { recallDays: decision.recallDays });
+      const message = visitMessage(kind, client, target, now, { recallDays: decision.recallDays });
       // [DEMO DATA] patients seeded for the front-desk demo have made-up numbers: never send to them.
       const recordOnly = sandbox || isDemoSeed(target);
-      const sent = await deliverTemplate(client, target, store, { ...message, kind: row.kind }, { now, sandbox: recordOnly });
+      const sent = await deliverTemplate(client, target, store, { ...message, kind }, { now, sandbox: recordOnly });
       if (sent.status === "failed") {
-        await store.scheduled.finish(row.id, { status: "failed", reason: "WhatsApp did not accept the message", messageId: sent.id }, now);
-        summary.failed++;
-        count("WhatsApp did not accept the message");
+        await retryOrFail(sent.retry === true, sent.id);
         continue;
       }
       await store.scheduled.finish(row.id, { status: "sent", messageId: sent.id }, now);
@@ -201,7 +256,7 @@ export async function dispatchDue(store: Store, options: DispatchOptions = {}): 
       await store.scheduled.release(row.id, now);
       summary.failed++;
       count("error, will try again");
-      console.error(`[followup] ${row.kind} message could not be sent:`, error instanceof Error ? error.message : error);
+      logFailure("followup", `${row.kind} message`, error);
     }
   }
   return summary;

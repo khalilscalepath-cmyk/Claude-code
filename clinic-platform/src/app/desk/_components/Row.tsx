@@ -118,6 +118,7 @@ export function Row({
             {isNew && <span className="rounded-md bg-frame px-2 py-px text-xs font-medium text-frame-fg">New</span>}
           </p>
           <p className="text-sm text-muted">{row.treatment}</p>
+          {row.alert && <p className="mt-1 text-sm font-medium text-danger">{row.alert}</p>}
           <p className="mt-1 text-sm">{row.note}</p>
           {row.tags.length > 0 && <p className="mt-1 text-xs text-muted">{row.tags.join(" · ")}</p>}
         </div>

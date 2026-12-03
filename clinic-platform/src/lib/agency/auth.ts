@@ -3,6 +3,10 @@
  *
  * The session cookie holds an expiry time and an HMAC of it, keyed by the PIN (plus the
  * optional AGENCY_SESSION_SECRET). Changing the PIN therefore logs everyone out.
+ *
+ * The HMAC key is stretched from the PIN with PBKDF2 (600,000 rounds, the OWASP figure), so
+ * someone holding a copied cookie can't test PIN guesses against it quickly. Each server works
+ * the key out once per PIN and keeps it in memory, so only its first request pays (~0.2 s).
  */
 
 export const SESSION_COOKIE = "agency_session";
@@ -39,13 +43,35 @@ export interface SessionKind {
 
 const AGENCY: SessionKind = { prefix: "agency-session", hours: SESSION_HOURS, get secret() { return process.env.AGENCY_SESSION_SECRET; } };
 
+export const KDF_ROUNDS = 600_000;
+const keyCache = new Map<string, Promise<CryptoKey>>();
+
 async function sessionKey(kind: SessionKind, pin: string): Promise<CryptoKey> {
-  const material = await crypto.subtle.digest("SHA-256", encoder.encode(`${kind.prefix}|${pin}|${kind.secret ?? ""}`));
-  return crypto.subtle.importKey("raw", material, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const material = encoder.encode(`${kind.prefix}|${pin}|${kind.secret ?? ""}`);
+  const id = toBase64Url(await crypto.subtle.digest("SHA-256", material));
+  let key = keyCache.get(id);
+  if (!key) {
+    key = crypto.subtle
+      .importKey("raw", material, "PBKDF2", false, ["deriveKey"])
+      .then((base) =>
+        crypto.subtle.deriveKey(
+          { name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(`clinic-session-v2|${kind.prefix}`), iterations: KDF_ROUNDS },
+          base,
+          { name: "HMAC", hash: "SHA-256", length: 256 },
+          false,
+          ["sign"],
+        ),
+      );
+    // A handful of PINs at most (agency, desk, and a changed PIN); never grows without bound.
+    if (keyCache.size >= 16) keyCache.clear();
+    keyCache.set(id, key);
+    key.catch(() => keyCache.delete(id));
+  }
+  return key;
 }
 
 async function signature(kind: SessionKind, pin: string, expires: number): Promise<string> {
-  return toBase64Url(await crypto.subtle.sign("HMAC", await sessionKey(kind, pin), encoder.encode(`v1.${expires}`)));
+  return toBase64Url(await crypto.subtle.sign("HMAC", await sessionKey(kind, pin), encoder.encode(`v2.${expires}`)));
 }
 
 /** Compare two strings without leaking where they differ. */
