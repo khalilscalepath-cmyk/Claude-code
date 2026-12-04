@@ -2,14 +2,18 @@
  * [DEMO DATA] bookings for the front-desk screen on the demo site, so it shows a believable
  * day on a sales call: two new requests, today's visits, the week ahead and the last few days.
  *
- * Sandbox only (never written to a database), demo clinics only, once per clinic until the
- * sandbox is reset. The patients and numbers are made up, and messages to them are only ever
- * recorded, even when WhatsApp keys are set (see DEMO_SEED_SOURCE in dispatch.ts).
+ * Demo clinics only, in the sandbox or the database. Once per clinic per day (clinic time): the
+ * next day's first desk load swaps the old [DEMO DATA] patients for a fresh set, so the demo day
+ * is always today. Reset on the Demo page clears them and the next desk load seeds again.
+ * Bookings made on the demo pages are never touched by the daily swap.
+ *
+ * The patients and numbers are made up, and messages to them are only ever recorded, even when
+ * WhatsApp keys are set (see DEMO_SEED_SOURCE in dispatch.ts).
  */
 import type { ClientConfig } from "@/config/client.config";
-import { DEMO_SEED_SOURCE, isDemoSeed } from "@/lib/followup/dispatch";
-import { makeReference, randomCode } from "@/lib/leads/reference";
-import type { Lead, LeadStatus, VisitKind, Store } from "@/lib/leads/types";
+import { DEMO_SEED_SOURCE } from "@/lib/followup/dispatch";
+import { fixedReference, makeReference, randomCode } from "@/lib/leads/reference";
+import type { Lead, LeadStatus, NewLead, VisitKind, Store } from "@/lib/leads/types";
 import { visitMessage } from "@/lib/messaging/visit-templates";
 import { addDays, toMinutes, weekdayOf, type TimeWindowId } from "@/lib/schedule";
 import { localParts, monthWindows, morningOf, zonedTime } from "@/lib/zoned";
@@ -68,9 +72,20 @@ function timeOn(client: ClientConfig, date: string, fraction: number): Date {
 
 const running = ((globalThis as unknown as { __deskSeeding?: Map<string, Promise<boolean>> }).__deskSeeding ??= new Map());
 
-/** Seed once per demo clinic; two screens opening at the same moment share one run. */
+/**
+ * The reference of the day's first [DEMO DATA] patient. It is the same for a clinic all day, and
+ * references are unique, so with several servers running only the one that saves it seeds.
+ */
+export function seedMarker(client: ClientConfig, today: string): string {
+  return fixedReference(client.clinic.shortName, `demo-seed|${client.id}|${today}`);
+}
+
+/**
+ * Seed once per demo clinic per day; two screens opening at the same moment share one run on a
+ * server, and the day's marker stops a second server from seeding too. True when it seeded.
+ */
 export function seedDeskDemo(store: Store, client: ClientConfig, now: Date = new Date()): Promise<boolean> {
-  if (store.kind !== "sandbox" || client.mode !== "demo") return Promise.resolve(false);
+  if (client.mode !== "demo") return Promise.resolve(false);
   const inFlight = running.get(client.id);
   if (inFlight) return inFlight;
   const job = seedOnce(store, client, now).finally(() => running.delete(client.id));
@@ -79,17 +94,18 @@ export function seedDeskDemo(store: Store, client: ClientConfig, now: Date = new
 }
 
 async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<boolean> {
-  const existing = await store.leads.list({ clientId: client.id, limit: 500 });
-  if (existing.some(isDemoSeed)) return false;
-
   const today = localParts(now, client.timeZone).date;
+  const marker = seedMarker(client, today);
+  const existing = await store.leads.list({ clientId: client.id, limit: 500 });
+  if (existing.some((l) => l.reference === marker)) return false;
+
   const services = client.services;
   const service = (i: number) => services[i % services.length];
   const recallService = services.find((s) => s.recallAfterDays) ?? services[0];
   const { start } = monthWindows(client.timeZone, now);
 
   let person = 0;
-  async function add(opts: {
+  type AddOptions = {
     status: LeadStatus;
     createdAt: Date;
     serviceIndex?: number;
@@ -103,7 +119,9 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
     name?: string;
     phoneIndex?: number;
     extra?: Partial<Lead>;
-  }): Promise<Lead> {
+  };
+  /** The booking to save (takes the next made-up patient unless phoneIndex is given). */
+  function build(opts: AddOptions): NewLead {
     const index = opts.phoneIndex ?? person++;
     const svc = opts.serviceId ? services.find((s) => s.id === opts.serviceId) ?? service(0) : service(opts.serviceIndex ?? index);
     const appointmentAt = opts.appointmentAt ?? null;
@@ -112,7 +130,7 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
       window: appointmentAt ? windowFor(localParts(appointmentAt, client.timeZone).minutes) : "morning",
     };
     const confirmed = appointmentAt && opts.status !== "new" ? new Date(Math.min(opts.createdAt.getTime() + 25 * MIN, now.getTime())) : null;
-    const lead = await store.leads.create({
+    return {
       reference: makeReference(client.clinic.shortName),
       clientId: client.id,
       locationId: null,
@@ -139,9 +157,15 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
       confirmedAt: confirmed,
       statusChangedAt: confirmed ?? opts.createdAt,
       ...opts.extra,
-    });
+    };
+  }
+  /** Record how fast the clinic replied, then read the booking back. */
+  async function finish(lead: Lead, opts: AddOptions): Promise<Lead> {
     if (opts.reply != null) await store.leads.recordResponse(lead.id, new Date(opts.createdAt.getTime() + opts.reply * 1000), opts.reply);
     return (await store.leads.get(lead.id)) ?? lead;
+  }
+  async function add(opts: AddOptions): Promise<Lead> {
+    return finish(await store.leads.create(build(opts)), opts);
   }
 
   /** A message that already went out: a recorded message plus a finished queue row. */
@@ -185,10 +209,23 @@ async function seedOnce(store: Store, client: ClientConfig, now: Date): Promise<
   }
 
   // ---- Earlier patients: last month and before (for the numbers, not the list) ----
-  const prev = (daysAgo: number, i: number) =>
-    add({ status: "completed", createdAt: new Date(now.getTime() - daysAgo * DAY), serviceIndex: i, reply: 5 + (i % 4), appointmentAt: new Date(now.getTime() - (daysAgo - 2) * DAY), extra: { completedAt: new Date(now.getTime() - (daysAgo - 2) * DAY) } });
+  const earlier = (daysAgo: number, i: number): AddOptions => ({
+    status: "completed",
+    createdAt: new Date(now.getTime() - daysAgo * DAY),
+    serviceIndex: i,
+    reply: 5 + (i % 4),
+    appointmentAt: new Date(now.getTime() - (daysAgo - 2) * DAY),
+    extra: { completedAt: new Date(now.getTime() - (daysAgo - 2) * DAY) },
+  });
+  const prev = (daysAgo: number, i: number) => add(earlier(daysAgo, i));
   person = 13;
-  await prev(31, 1);
+  // The first patient carries the day's marker. If it's taken, another server is seeding today.
+  const first = earlier(31, 1);
+  const claimed = await store.leads.createUnique({ ...build(first), reference: marker });
+  if (!claimed) return false;
+  await finish(claimed, first);
+  // An earlier day's [DEMO DATA] patients, and anything done to them, make way for today's.
+  await store.clearBookings({ clientIds: [client.id], source: DEMO_SEED_SOURCE, keepLeadId: claimed.id });
   await prev(33, 2);
   await prev(36, 3);
 

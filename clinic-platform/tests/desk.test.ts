@@ -351,7 +351,7 @@ describe("desk API", () => {
 });
 
 describe("demo front desk", () => {
-  it("fills an empty sandbox once with [DEMO DATA] patients, never in a database", async () => {
+  it("fills an empty desk once a day with [DEMO DATA] patients, for demo clinics only", async () => {
     const store = await getStore();
     const now = at("2026-12-03", 11);
     assert.equal(await seedDeskDemo(store, dental, now), true);
@@ -367,7 +367,7 @@ describe("demo front desk", () => {
     const live = { ...dental, mode: "live" as const };
     wipeSandbox();
     assert.equal(await seedDeskDemo(await getStore(), live, now), false, "never for a live clinic");
-    assert.equal(await seedDeskDemo({ ...(await getStore()), kind: "database" }, dental, now), false, "never in a database");
+    assert.equal(await seedDeskDemo({ ...(await getStore()), kind: "database" }, dental, now), true, "in a database too");
   });
 
   it("never sends to a made-up patient, even with WhatsApp keys set", async () => {

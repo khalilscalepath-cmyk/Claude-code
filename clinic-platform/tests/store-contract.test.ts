@@ -4,6 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
+import { getClient } from "@/config/client.config";
+import { seedDeskDemo, seedMarker } from "@/lib/desk/seed";
 import type { Store } from "@/lib/leads/types";
 
 delete process.env.WHATSAPP_TOKEN;
@@ -114,6 +116,107 @@ for (const [name, make] of [
       assert.equal(await store.messages.countSince({ to: lead.phone, kind: ["recall", "review_reminder"], since, statuses: ["sandbox"] }), 2);
       const listed = await store.messages.list({ leadId: lead.id, kinds: ["recall"], since });
       assert.equal(listed.length, 1);
+    });
+
+    it("createUnique saves a reference once and never retries with another", async () => {
+      const input = newLead();
+      const first = await store.leads.createUnique(input);
+      assert.equal(first?.reference, input.reference);
+      const phone = `+23480900${String(Date.now()).slice(-5)}`;
+      assert.equal(await store.leads.createUnique({ ...input, phone }), null);
+      assert.equal((await store.leads.listByPhone(input.clientId, phone)).length, 0, "nothing saved under a new reference");
+    });
+
+    it("clearBookings removes only what it's asked to, and keeps opt-outs", async () => {
+      const [A, B] = ["clear-test-a", "clear-test-b"];
+      await store.clearBookings({ clientIds: [A, B] }); // leftovers from an earlier run (database)
+      const seeded = await store.leads.create({ ...newLead(A), source: "demo_seed_instagram_ad" });
+      const marker = await store.leads.create({ ...newLead(A), source: "demo_seed" });
+      const real = await store.leads.create(newLead(A));
+      const lookalike = await store.leads.create({ ...newLead(A), source: "demoXseed_ad" }); // "_" is not a wildcard
+      const other = await store.leads.create(newLead(B));
+      const at = new Date("2026-12-02T09:00:00Z");
+      const note = (clientId: string, leadId: string | null, to: string) =>
+        store.messages.create({
+          clientId, leadId, direction: leadId ? "out" : "in", channel: "whatsapp", kind: leadId ? "booked" : "inbound", to,
+          body: "x", template: null, provider: "sandbox", providerMessageId: null, status: "sandbox", error: null, createdAt: at,
+        });
+      for (const lead of [seeded, marker, real, lookalike, other]) {
+        await note(lead.clientId, lead.id, lead.phone);
+        await store.scheduled.enqueue({ clientId: lead.clientId, leadId: lead.id, kind: "reminder", dueAt: at, dedupeKey: `${lead.id}:reminder:test` });
+      }
+      await note(A, null, real.phone); // a simulated reply with no booking
+      await store.optOuts.add(A, real.phone, "test");
+
+      // The daily swap: earlier [DEMO DATA] patients go, today's marker stays.
+      assert.deepEqual(await store.clearBookings({ clientIds: [A], source: "demo_seed", keepLeadId: marker.id }), { leads: 1, messages: 1, scheduled: 1 });
+      const left = (await store.leads.list({ clientId: A, limit: 50 })).map((l) => l.id).sort();
+      assert.deepEqual(left, [marker.id, real.id, lookalike.id].sort());
+
+      // Reset: everything at the demo clinic, including the reply with no booking.
+      assert.deepEqual(await store.clearBookings({ clientIds: [A] }), { leads: 3, messages: 4, scheduled: 3 });
+      assert.equal((await store.leads.list({ clientId: A })).length, 0);
+      assert.equal((await store.messages.list({ clientId: A })).length, 0);
+      assert.equal((await store.scheduled.list({ clientId: A })).length, 0);
+      assert.equal(await store.optOuts.has(A, real.phone), true, "consent records stay");
+
+      // Another clinic is untouched.
+      assert.equal((await store.leads.list({ clientId: B })).length, 1);
+      assert.equal((await store.messages.list({ clientId: B })).length, 1);
+      assert.equal((await store.scheduled.list({ clientId: B })).length, 1);
+      await store.clearBookings({ clientIds: [B] });
+    });
+
+    it("seeds the demo desk once a day, swaps in a fresh day, and only one server seeds", async () => {
+      const clinic = { ...getClient("demo-dental"), id: "seed-test" };
+      await store.clearBookings({ clientIds: [clinic.id] });
+      const day1 = new Date("2026-12-03T10:00:00Z");
+
+      // Two servers at once: each has its own in-process guard, so clear it between the calls.
+      const one = seedDeskDemo(store, clinic, day1);
+      (globalThis as { __deskSeeding?: Map<string, unknown> }).__deskSeeding?.clear();
+      const two = seedDeskDemo(store, clinic, day1);
+      assert.deepEqual((await Promise.all([one, two])).sort(), [false, true]);
+      const first = await store.leads.list({ clientId: clinic.id, limit: 500 });
+      assert.ok(first.length >= 15, `${first.length} made-up patients`);
+      assert.equal(first.filter((l) => l.reference === seedMarker(clinic, "2026-12-03")).length, 1);
+      assert.equal(await seedDeskDemo(store, clinic, new Date(day1.getTime() + 3 * 3_600_000)), false, "same day: kept");
+
+      // The next day: a fresh set; a booking made on the demo page stays.
+      const real = await store.leads.create(newLead(clinic.id));
+      assert.equal(await seedDeskDemo(store, clinic, new Date("2026-12-04T09:00:00Z")), true);
+      const second = await store.leads.list({ clientId: clinic.id, limit: 500 });
+      assert.equal(second.length, first.length + 1, "the same number of made-up patients, plus the real booking");
+      assert.ok(second.some((l) => l.id === real.id));
+      assert.ok(second.every((l) => !first.some((f) => f.id === l.id)), "the earlier day's patients are gone");
+      assert.ok(second.some((l) => l.reference === seedMarker(clinic, "2026-12-04")));
+      const ids = new Set(second.map((l) => l.id));
+      assert.ok((await store.messages.list({ clientId: clinic.id, limit: 500 })).every((m) => m.leadId === null || ids.has(m.leadId)));
+      assert.ok((await store.scheduled.list({ clientId: clinic.id, limit: 500 })).every((r) => ids.has(r.leadId)));
+      await store.clearBookings({ clientIds: [clinic.id] });
+    });
+
+    it("Reset on the Demo page clears the demo clinics only", { skip: name === "database" ? false : "the sandbox reset is in agency.test.ts" }, async () => {
+      const { POST } = await import("@/app/api/agency/demo/reset/route");
+      const { createSession, SESSION_COOKIE } = await import("@/lib/agency/auth");
+      process.env.AGENCY_PIN = "fern-4821-lagoon";
+      try {
+        const demo = await store.leads.create(newLead("demo-medspa"));
+        const live = await store.leads.create(newLead("reset-test-live"));
+        await store.optOuts.add("demo-medspa", demo.phone, "test");
+        const cookie = `${SESSION_COOKIE}=${(await createSession("fern-4821-lagoon")).value}`;
+        const res = await POST(new Request("https://hub.test/api/agency/demo/reset", { method: "POST", headers: { cookie } }));
+        assert.equal(res.status, 200);
+        const body = await res.json();
+        assert.equal(body.storage, "database");
+        assert.ok(body.cleared.leads >= 1);
+        assert.equal(await store.leads.get(demo.id), null);
+        assert.equal((await store.leads.get(live.id))?.id, live.id, "a clinic that isn't a demo is never touched");
+        assert.equal(await store.optOuts.has("demo-medspa", demo.phone), true);
+        await store.clearBookings({ clientIds: ["reset-test-live"] });
+      } finally {
+        delete process.env.AGENCY_PIN;
+      }
     });
   });
 }

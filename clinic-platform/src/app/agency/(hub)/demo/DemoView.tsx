@@ -166,11 +166,19 @@ export function DemoView() {
   }
 
   async function reset() {
-    if (!confirm("Clear all sandbox bookings and messages, and restore the [DEMO DATA] clinics?")) return;
+    const question =
+      data?.storage === "database"
+        ? "Clear every booking and message at the demo clinics? Clinics, audits, settings and opt-outs stay. The [DEMO DATA] front-desk patients come back the next time /desk opens."
+        : "Clear all sandbox bookings and messages, and restore the [DEMO DATA] clinics?";
+    if (!confirm(question)) return;
     setBusy("reset");
     try {
-      await api("/api/agency/demo/reset", { method: "POST" });
-      setNote({ tone: "ok", text: "Sandbox cleared" });
+      const res = await api<{ storage: "database" | "sandbox"; cleared?: { leads: number; messages: number } }>("/api/agency/demo/reset", { method: "POST" });
+      const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      setNote({
+        tone: "ok",
+        text: res.cleared ? `Demo clinics cleared: ${plural(res.cleared.leads, "booking")} and ${plural(res.cleared.messages, "message")}` : "Sandbox cleared",
+      });
       await load();
     } catch (e) {
       setNote({ tone: "error", text: errorText(e) });
@@ -338,12 +346,24 @@ export function DemoView() {
                 </p>
               </Card>
 
-              {data.storage === "sandbox" && (
+              {data.storage === "sandbox" ? (
                 <Card>
                   <CardHeader title="Reset the sandbox" sub="Before a call: clears bookings and messages, restores the [DEMO DATA] clinics." />
                   <div className="px-5 py-4">
                     <Button variant="danger" className="border border-danger/30" onClick={reset} disabled={busy === "reset"}>
                       Reset sandbox
+                    </Button>
+                  </div>
+                </Card>
+              ) : (
+                <Card>
+                  <CardHeader
+                    title="Reset the demo clinics"
+                    sub="Before a call: clears the demo clinics' bookings and messages. Clinics, audits, settings and opt-outs stay."
+                  />
+                  <div className="px-5 py-4">
+                    <Button variant="danger" className="border border-danger/30" onClick={reset} disabled={busy === "reset"}>
+                      Reset demo bookings
                     </Button>
                   </div>
                 </Card>

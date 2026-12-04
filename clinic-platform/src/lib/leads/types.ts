@@ -230,6 +230,11 @@ export interface Store {
   kind: "database" | "sandbox";
   leads: {
     create(lead: NewLead): Promise<Lead>;
+    /**
+     * Like create, but returns null when the reference is already taken instead of trying a new
+     * one. Lets one server claim a job (the day's [DEMO DATA] patients) even with several running.
+     */
+    createUnique(lead: NewLead): Promise<Lead | null>;
     /** Newest first. `since` filters on when the request arrived. */
     list(options?: { clientId?: string; limit?: number; since?: Date }): Promise<Lead[]>;
     get(id: string): Promise<Lead | null>;
@@ -279,7 +284,18 @@ export interface Store {
     add(clientId: string, phone: string, source: string): Promise<void>;
     has(clientId: string, phone: string): Promise<boolean>;
   };
+  /**
+   * Delete bookings at these clinics, with their messages and queued messages. For demo clinics
+   * only: the caller checks. Opt-outs are consent records and always stay.
+   * - `source`: only bookings from this source or its sub-sources (demo_seed, demo_seed_*),
+   *   and only their messages. Without it, every booking and message at the clinics goes.
+   * - `keepLeadId`: spare this one booking (and its messages).
+   */
+  clearBookings(options: { clientIds: string[]; source?: string; keepLeadId?: string }): Promise<{ leads: number; messages: number; scheduled: number }>;
 }
 
 /** Receipt order: a late "delivered" never overwrites "read". */
 export const RECEIPT_RANK: Record<string, number> = { sending: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
+
+/** A booking's source is `source` itself or one of its sub-sources (demo_seed, demo_seed_instagram_ad). */
+export const fromSource = (leadSource: string, source: string) => leadSource === source || leadSource.startsWith(`${source}_`);

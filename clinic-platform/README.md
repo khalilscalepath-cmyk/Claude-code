@@ -83,7 +83,7 @@ Internal pages for the agency team, never linked from a clinic page and never in
 | Client report | What the clinic reads: print or save as PDF, or copy as WhatsApp text. Never a public link | 6 |
 | Playbook | `docs/SOPs.md` as of this deploy, plus the checklists | all |
 | Sources | Bookings this month or last, per clinic, by source and campaign (from the `utm_` tags on the link), with how many were confirmed and came in | 10 |
-| Demo | QR codes for the demo pages, live log, simulated button taps, a real test send, the front desk and a by-hand daily run, setup status, sandbox reset | 7 |
+| Demo | QR codes for the demo pages, live log, simulated button taps, a real test send, the front desk and a by-hand daily run, setup status, reset (with a database: the demo clinics' bookings and messages only) | 7 |
 
 The ₦ estimates come only from the numbers on each audit (shown in full on the report). They
 start as **[DEMO DATA]** placeholders: set your own in an audit and press **Use as default**.
@@ -196,9 +196,10 @@ any page text or clinic config says "AI", "agent", "chatbot", "bot", "dashboard"
 and similar. Internal `/agency` pages are exempt; the client audit report
 (`src/components/audit/`) and the findings text (`src/lib/agency/leaks.ts`) are checked.
 
-**Tests:** 254 without a database. Set `TEST_DATABASE_URL` to a throwaway Postgres to also run
-the 3 database tests (257). `tests/hardening.test.ts`, `reliability.test.ts` and
-`phase2.test.ts` cover Milestone 5; the earlier suites are unchanged.
+**Tests:** 257 without a database. Set `TEST_DATABASE_URL` to a throwaway Postgres to also run
+the 7 database tests (264). `tests/hardening.test.ts`, `reliability.test.ts` and
+`phase2.test.ts` cover Milestone 5; `store-contract.test.ts` also covers the demo clinics'
+daily [DEMO DATA] patients and Reset, in both stores.
 
 ## Structure
 
@@ -259,6 +260,10 @@ docs/whatsapp-templates.md    Meta templates, webhook, Resend, daily run and vis
   minutes and three a day, so the form can't be used to flood someone's WhatsApp.
 - **Sandbox storage** is per server instance and resets on redeploy. Use `DATABASE_URL` for
   any real clinic.
+- **Demo clinics with a database:** the [DEMO DATA] front-desk patients are saved too, once per
+  clinic per day (the first `/desk` load of a new day swaps in a fresh set). Reset on the Demo
+  page deletes only the demo clinics' bookings, messages and queued messages; clinics, audits,
+  settings and opt-outs stay. Real clinics run on their own Vercel projects.
 - **Security:** every page sends a Content-Security-Policy (scripts from this site only, no
   frames, no third-party hosts), `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy
   and no camera, microphone or location access. Vercel adds HSTS on every domain. Request bodies are JSON only, 16 KB at most. Writes that rely on a sign-in

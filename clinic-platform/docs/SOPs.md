@@ -445,6 +445,9 @@ own phone, and agree the co-build call.
    reaches your phone for real; without them the page shows the message preview.
 2. Re-read the clinic's audit and have the report open.
 3. Pick the demo that matches the clinic: dental or med spa.
+4. If test bookings from an earlier call still show, press **Reset** on the Demo page. With a
+   database it clears only the demo clinics' bookings and messages; clinics, audits, settings
+   and opt-outs stay. `/desk` then fills with a fresh [DEMO DATA] day.
 
 **During the call (tick the Discovery call checklist on the clinic as you go)**
 

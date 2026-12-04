@@ -1,4 +1,5 @@
 import {
+  fromSource,
   laterFieldDefaults,
   RECEIPT_RANK,
   type Lead,
@@ -30,23 +31,29 @@ export function createMemoryStore(): Store {
   const trim = <T>(list: T[]) => {
     if (list.length > KEEP) list.length = KEEP;
   };
+  const createLead = (input: NewLead): Lead => {
+    const lead: Lead = {
+      ...laterFieldDefaults(),
+      ...input,
+      ipHash: input.ipHash ?? null,
+      id: crypto.randomUUID(),
+      status: input.status ?? "new",
+      firstResponseAt: null,
+      responseSeconds: null,
+    };
+    data.leads.unshift(lead);
+    trim(data.leads);
+    return lead;
+  };
 
   return {
     kind: "sandbox",
     leads: {
       async create(input: NewLead) {
-        const lead: Lead = {
-          ...laterFieldDefaults(),
-          ...input,
-          ipHash: input.ipHash ?? null,
-          id: crypto.randomUUID(),
-          status: input.status ?? "new",
-          firstResponseAt: null,
-          responseSeconds: null,
-        };
-        data.leads.unshift(lead);
-        trim(data.leads);
-        return lead;
+        return createLead(input);
+      },
+      async createUnique(input: NewLead) {
+        return data.leads.some((l) => l.reference === input.reference) ? null : createLead(input);
       },
       async list({ clientId, limit = 50, since } = {}) {
         return data.leads
@@ -241,6 +248,26 @@ export function createMemoryStore(): Store {
       async has(clientId, phone) {
         return data.optOuts.some((o) => o.clientId === clientId && o.phone === phone);
       },
+    },
+    async clearBookings({ clientIds, source, keepLeadId }) {
+      const gone = new Set(
+        data.leads
+          .filter((l) => clientIds.includes(l.clientId) && l.id !== keepLeadId && (!source || fromSource(l.source, source)))
+          .map((l) => l.id),
+      );
+      // Without a source, everything at the clinics goes, including messages with no booking (a
+      // simulated reply); with one, only the messages of the bookings removed.
+      const drop = (row: { clientId: string; leadId: string | null }) =>
+        (row.leadId !== null && gone.has(row.leadId)) || (!source && clientIds.includes(row.clientId) && row.leadId !== keepLeadId);
+      const before = { leads: data.leads.length, messages: data.messages.length, scheduled: data.scheduled.length };
+      data.leads = data.leads.filter((l) => !gone.has(l.id));
+      data.messages = data.messages.filter((m) => !drop(m));
+      data.scheduled = data.scheduled.filter((r) => !drop(r));
+      return {
+        leads: before.leads - data.leads.length,
+        messages: before.messages - data.messages.length,
+        scheduled: before.scheduled - data.scheduled.length,
+      };
     },
   };
 }

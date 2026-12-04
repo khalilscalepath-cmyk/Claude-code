@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { leads, messages, optOuts, scheduledMessages } from "@/lib/db/schema";
 import { makeReference } from "./reference";
@@ -44,6 +44,10 @@ export function createPostgresStore(): Store {
           }
         }
         throw new Error("Could not save lead");
+      },
+      async createUnique(input: NewLead) {
+        const [row] = await db.insert(leads).values(input).onConflictDoNothing({ target: leads.reference }).returning();
+        return row ? toLead(row) : null;
       },
       async list({ clientId, limit = 50, since } = {}) {
         const rows = await db
@@ -288,6 +292,38 @@ export function createPostgresStore(): Store {
           .limit(1);
         return Boolean(row);
       },
+    },
+    async clearBookings({ clientIds, source, keepLeadId }) {
+      if (clientIds.length === 0) return { leads: 0, messages: 0, scheduled: 0 };
+      const escaped = source?.replace(/[\\%_]/g, "\\$&");
+      const target = and(
+        inArray(leads.clientId, clientIds),
+        keepLeadId ? ne(leads.id, keepLeadId) : undefined,
+        source ? or(eq(leads.source, source), like(leads.source, `${escaped}\\_%`)) : undefined,
+      );
+      return db.transaction(async (tx) => {
+        const ids = tx.select({ id: leads.id }).from(leads).where(target);
+        // Without a source, everything at the clinics goes, including messages with no booking (a
+        // simulated reply); with one, only the messages of the bookings removed.
+        const scheduled = await tx
+          .delete(scheduledMessages)
+          .where(
+            source
+              ? inArray(scheduledMessages.leadId, ids)
+              : and(inArray(scheduledMessages.clientId, clientIds), keepLeadId ? ne(scheduledMessages.leadId, keepLeadId) : undefined),
+          )
+          .returning({ id: scheduledMessages.id });
+        const gone = await tx
+          .delete(messages)
+          .where(
+            source
+              ? inArray(messages.leadId, ids)
+              : and(inArray(messages.clientId, clientIds), keepLeadId ? or(isNull(messages.leadId), ne(messages.leadId, keepLeadId)) : undefined),
+          )
+          .returning({ id: messages.id });
+        const removed = await tx.delete(leads).where(target).returning({ id: leads.id });
+        return { leads: removed.length, messages: gone.length, scheduled: scheduled.length };
+      });
     },
   };
 }

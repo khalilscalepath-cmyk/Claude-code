@@ -387,18 +387,14 @@ describe("demo controls", () => {
     assert.equal(bad.status, 400);
   });
 
-  it("reset clears the sandbox and restores the demo clinics, and refuses when a database is connected", async () => {
+  it("reset clears the sandbox and restores the demo clinics (with a database: see store-contract)", async () => {
     await call(createRoute, "POST", "/api/agency/prospects", { name: "Delta Dental", type: "dental", area: "Apo" });
     await demoLead();
-    assert.equal((await call(resetRoute, "POST", "/api/agency/demo/reset")).status, 200);
+    const reset = await call(resetRoute, "POST", "/api/agency/demo/reset");
+    assert.equal(reset.status, 200);
+    assert.equal(reset.json.storage, "sandbox");
     assert.equal((await get(listRoute, "/api/agency/prospects")).json.prospects.length, 8);
     assert.equal((await get(activityRoute, "/api/agency/activity")).json.leads.length, 0);
-    process.env.DATABASE_URL = "postgres://example/db";
-    try {
-      assert.equal((await call(resetRoute, "POST", "/api/agency/demo/reset")).status, 409);
-    } finally {
-      delete process.env.DATABASE_URL;
-    }
   });
 
   it("helpers", () => {
