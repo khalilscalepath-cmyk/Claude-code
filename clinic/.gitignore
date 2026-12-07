@@ -1,0 +1,23 @@
+# deps & builds
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# local data (PGlite) and verification output
+.data/
+.verify/
+test-results/
+playwright-report/
+blob-report/
+
+# hook cache
+.claude/.cache/
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# os
+.DS_Store

@@ -1,0 +1,91 @@
+# CI for the clinic growth platform (clinic/). Runs only when clinic/ or this file changes.
+name: clinic
+
+on:
+  push:
+    paths: ["clinic/**", ".github/workflows/clinic-ci.yml"]
+  pull_request:
+    paths: ["clinic/**", ".github/workflows/clinic-ci.yml"]
+
+concurrency:
+  group: clinic-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: clinic
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clinic
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CI: "true"
+      # Throwaway CI database. Unit/integration tests use in-memory Postgres (PGlite);
+      # migrations, the production build and the browser tests use this real one.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/clinic
+      # Runs tests/integration/*.pg.test.ts (gate under real concurrency) against it too.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/clinic
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: clinic/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: clinic/.nvmrc
+          cache: pnpm
+          cache-dependency-path: clinic/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Secret scan
+        run: pnpm secrets:scan
+
+      - name: Typecheck, lint, unit + integration tests
+        run: pnpm check
+
+      - name: Migrations apply to real Postgres
+        run: pnpm db:migrate
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests (phone + desktop)
+        run: pnpm test:e2e
+
+      - name: Visual checks (4 viewports)
+        run: pnpm verify:ui
+
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clinic-verify-${{ github.run_id }}
+          path: |
+            clinic/.verify/
+            clinic/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Dependency audit (production)
+        run: pnpm audit --prod --audit-level high

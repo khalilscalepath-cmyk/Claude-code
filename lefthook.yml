@@ -1,0 +1,18 @@
+# Git hooks for the clinic app (clinic/). Install once: cd clinic && pnpm exec lefthook install
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      root: "clinic/"
+      run: node scripts/scan-secrets.mjs --staged
+    biome:
+      root: "clinic/"
+      glob: "*.{js,mjs,ts,tsx,json,jsonc}"
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+
+pre-push:
+  commands:
+    check:
+      root: "clinic/"
+      glob: "clinic/**"
+      run: pnpm typecheck && pnpm test

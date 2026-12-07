@@ -1,0 +1,78 @@
+/*
+ * Design tokens — the only place raw colour values may appear (enforced by tests).
+ * Tailwind's default palette, radii and shadows are cleared, so `bg-blue-500`,
+ * `rounded-full` or `shadow-xl` simply don't exist here.
+ *
+ * Contrast minimums (tests/unit/contrast.test.ts): text 4.5:1 on every surface;
+ * borders that outline a control 3:1; accent-ink on accent 4.5:1.
+ */
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  /* Surfaces — warm near-black, stepping up in light. */
+  --color-canvas: #15120f;
+  --color-surface: #1d1915;
+  --color-raised: #26211c;
+  --color-line: #352e27; /* decorative hairlines only */
+  --color-line-strong: #7d6f60; /* outlines a control (inputs, chips) */
+
+  /* Ink — bone, never pure white. */
+  --color-ink: #f2ebe0;
+  --color-ink-muted: #bfb4a5;
+  --color-ink-subtle: #9c9080;
+
+  /* One accent: clay. Used for the primary action, selection and focus — nothing else. */
+  --color-accent: #e29a6a;
+  --color-accent-hover: #ebaa7e;
+  --color-accent-ink: #1c120b;
+  --color-accent-soft: #3a271b;
+
+  /* Status — muted, readable, never decorative. */
+  --color-positive: #9dc29a;
+  --color-positive-soft: #1f2a1e;
+  --color-caution: #e3c175;
+  --color-caution-soft: #2e2716;
+  --color-critical: #ef8c7c;
+  --color-critical-soft: #351d18;
+
+  /* Type: an editorial serif for titles and figures; a high-legibility sans for everything else. */
+  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.375rem;
+  --text-4xl: clamp(2.25rem, 1.85rem + 1.8vw, 3rem);
+  --text-4xl--line-height: 1.08;
+  --text-5xl: clamp(2.625rem, 1.9rem + 3.4vw, 4rem);
+  --text-5xl--line-height: 1.02;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+
+  /* Only overlays get depth. */
+  --shadow-overlay: 0 -1px 0 0 #352e27, 0 24px 64px -16px rgb(0 0 0 / 0.7);
+
+  --container-page: 72rem;
+  --container-reading: 38rem;
+  --container-phone: 26rem;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
