@@ -43,8 +43,13 @@ describe("guard-edit", () => {
     expect(edit(".env.example", "X=").status).toBe(0);
   });
 
-  it("blocks hand edits to the lockfile", () => {
+  it("blocks hand edits to the lockfile and to committed migrations", () => {
     expect(edit("pnpm-lock.yaml", "").status).toBe(2);
+    const migration = edit("src/db/migrations/0000_init.sql", "-- changed");
+    expect(migration.status).toBe(2);
+    expect(migration.stderr).toContain("append-only");
+    // A brand-new (uncommitted) migration file is fine.
+    expect(edit("src/db/migrations/9999_new.sql", "select 1;").status).toBe(0);
   });
 
   it("blocks secret-shaped strings and says why without echoing them", () => {
