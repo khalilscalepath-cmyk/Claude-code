@@ -1,7 +1,7 @@
-node_modules/
-db.sqlite3
-staticfiles/
-media/
-__pycache__/
 *.pyc
 .env
+__pycache__/
+db.sqlite3
+media/
+node_modules/
+staticfiles/

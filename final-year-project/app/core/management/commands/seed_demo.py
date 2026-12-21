@@ -95,7 +95,8 @@ class Command(BaseCommand):
         self.communication()
         self.services()
         self.ai_documents()
-        self.stdout.write(self.style.SUCCESS("Demo data ready. Password for every account: " + DEMO_PASSWORD))
+        if opts.get("verbosity", 1):
+            self.stdout.write(self.style.SUCCESS("Demo data ready. Password for every account: " + DEMO_PASSWORD))
 
     # ------------------------------------------------------------------
     def wipe(self):
