@@ -1,0 +1,7 @@
+docs/
+node_modules/
+scripts/
+tests/
+*.sqlite3
+media/
+staticfiles/

@@ -20,8 +20,22 @@ def env_bool(name, default=False):
 SECRET_KEY = os.environ.get(
     "SECRET_KEY", "dev-only-key-change-me-before-any-real-deployment"
 )
-DEBUG = env_bool("DEBUG", True)
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# Vercel sets VERCEL=1 in its builds and functions. The hosted demo runs
+# with DEBUG off on *.vercel.app, and keeps its SQLite file in /tmp, the only
+# folder a Vercel function can write to (see miuconnect/wsgi.py).
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+
+DEBUG = env_bool("DEBUG", not ON_VERCEL)
+ALLOWED_HOSTS = os.environ.get(
+    "ALLOWED_HOSTS", ".vercel.app,localhost,127.0.0.1" if ON_VERCEL else "localhost,127.0.0.1"
+).split(",")
+CSRF_TRUSTED_ORIGINS = ["https://*.vercel.app"] if ON_VERCEL else []
+if ON_VERCEL:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    # Each Vercel instance seeds the same demo data, so a signed-cookie session
+    # keeps people signed in when a request lands on a different instance.
+    SESSION_ENGINE = "django.contrib.sessions.backends.signed_cookies"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -85,6 +99,8 @@ def database_from_url(url):
 
 if os.environ.get("DATABASE_URL"):
     DATABASES = {"default": database_from_url(os.environ["DATABASE_URL"])}
+elif ON_VERCEL:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": "/tmp/miuconnect.sqlite3"}}
 else:
     DATABASES = {
         "default": {
@@ -113,10 +129,15 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATIC_ROOT.mkdir(exist_ok=True)  # WhiteNoise expects it; `collectstatic` fills it for deployment
+try:
+    STATIC_ROOT.mkdir(exist_ok=True)  # WhiteNoise expects it; `collectstatic` fills it for deployment
+except OSError:
+    pass  # read-only filesystem, as on Vercel
+# On Vercel, WhiteNoise serves the files straight from static/ without collectstatic.
+WHITENOISE_USE_FINDERS = ON_VERCEL
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path("/tmp/media") if ON_VERCEL else BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -109,7 +109,12 @@ class Command(BaseCommand):
 
     def user(self, name, email, role, phone=""):
         u = User(full_name=name, email=email, role=role, phone=phone)
-        u.set_password(DEMO_PASSWORD)
+        # Every demo account shares one password, so hash it once (a hash takes
+        # a noticeable fraction of a second, which adds up over 35 accounts).
+        if not hasattr(self, "_password_hash"):
+            from django.contrib.auth.hashers import make_password
+            self._password_hash = make_password(DEMO_PASSWORD)
+        u.password = self._password_hash
         u.save()
         return u
 

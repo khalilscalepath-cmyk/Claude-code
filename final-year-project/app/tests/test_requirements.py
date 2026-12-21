@@ -76,10 +76,11 @@ class MIUConnectTests(TestCase):
     # FR7 ----------------------------------------------------------------
     def test_fr7_reminders_at_4_days_1_day_and_due_day_only_once(self):
         Notification.objects.filter(kind="reminder").delete()
-        now = timezone.now()
+        # Due at 23:59 local time, so the test gives the same answer at any hour of the day.
+        end_of_today = timezone.localtime().replace(hour=23, minute=59, second=0, microsecond=0)
         for days in (4, 1, 0, 2):
             Assignment.objects.create(offering=self.sen403, title=f"Reminder test {days}", instructions="x",
-                                      due_at=now + timedelta(days=days, hours=1) if days else now + timedelta(hours=1))
+                                      due_at=end_of_today + timedelta(days=days))
         send_reminders()
         titles = set(Notification.objects.filter(kind="reminder", user=self.amina.user).values_list("message", flat=True))
         self.assertTrue(any("Reminder test 4" in t for t in titles))
