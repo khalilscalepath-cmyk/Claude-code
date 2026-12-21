@@ -1,0 +1,30 @@
+{% extends "public_base.html" %}
+{% load ui %}
+{% block title %}Visit booked{% endblock %}
+{% block hero %}{% include "admissions/_hero.html" with eyebrow="Visit booked" title="See you on campus." %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-[36rem]">
+  <section class="panel overflow-hidden">
+    <div class="flex items-center gap-5 bg-forest-50 px-6 py-6">
+      <div class="rounded-lg bg-sheet px-4 py-2 text-center ring-1 ring-forest-100">
+        <p class="font-mono text-xs uppercase text-ochre-700">{{ b.starts_at|date:"M" }}</p>
+        <p class="font-display text-3xl font-semibold text-forest-900">{{ b.starts_at|date:"j" }}</p>
+        <p class="text-xs text-ink-3">{{ b.starts_at|date:"D" }}</p>
+      </div>
+      <div>
+        <p class="font-display text-xl font-semibold text-forest-950">{{ b.get_kind_display }}</p>
+        <p class="text-ink-2">{{ b.starts_at|time:"H:i" }} WAT{% if b.kind == "tour" %} · {{ b.party_size }} {{ b.party_size|pluralize:"person,people" }}{% endif %}</p>
+        <p class="mt-1 font-mono text-sm text-ink-3">{{ b.reference }}</p>
+      </div>
+    </div>
+    <div class="space-y-2 px-6 py-5 text-sm text-ink-2">
+      <p class="flex gap-2">{% icon "map-pin" 16 "mt-0.5 text-forest-700" %} Meet at the Faculty of Computing reception, Block C, ground floor.</p>
+      <p class="flex gap-2">{% icon "phone" 16 "mt-0.5 text-forest-700" %} Admissions will call {{ b.phone }} the day before to confirm.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 border-t border-rule bg-sheet-2 px-6 py-4">
+      <a class="btn btn-primary" href="{% url 'admissions:apply' %}">{% icon "file-check" 16 %} Start an application</a>
+      <a class="btn btn-secondary" href="{% url 'ai:visit' %}">Ask the faculty desk</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

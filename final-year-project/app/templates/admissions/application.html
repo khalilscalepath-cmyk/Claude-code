@@ -1,0 +1,69 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}{{ app.reference }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow"><a class="hover:underline" href="{% url 'admissions:home' %}">Applications</a> / {{ app.reference }}</p>
+    <h1 class="mt-1.5 text-[1.9rem] leading-tight">{{ app.full_name }}</h1>
+    <p class="mt-1 text-ink-2">{{ app.programme }} · {{ app.get_entry_mode_display }} · applied {{ app.created_at|naturaltime }}</p>
+  </div>
+  <span class="tag {% if app.status == 'offer' %}tag-ok{% elif app.status == 'documents' %}tag-soon{% elif app.status == 'declined' %}tag-late{% elif app.status == 'review' %}tag-online{% else %}tag-neutral{% endif %} !text-sm">{{ app.get_status_display }}</span>
+</div>
+{% for m in messages %}<div class="mt-4 rounded-lg border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">{{ m }}</div>{% endfor %}
+
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem] lg:items-start">
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Entry requirements check</h2><span class="eyebrow">automatic</span></div>
+      <div class="panel-body grid gap-4 sm:grid-cols-3">
+        <div><p class="eyebrow">O'level credits</p><p class="mt-1 font-display text-2xl font-semibold {% if credit_count >= 5 %}text-forest-700{% else %}text-brick-700{% endif %}">{{ credit_count }}<span class="text-sm text-ink-3"> / 5 needed</span></p></div>
+        <div><p class="eyebrow">Core subjects</p><p class="mt-1 text-sm {% if core_ok %}text-forest-700{% else %}text-brick-700{% endif %}">{% if core_ok %}{% icon "circle-check" 15 "inline" %} {% else %}{% icon "circle-alert" 15 "inline" %} {% endif %}{{ programme.olevel_core|join:", " }}</p></div>
+        <div><p class="eyebrow">UTME score</p><p class="mt-1 font-display text-2xl font-semibold text-forest-950">{{ app.jamb_score|default:"–" }}</p><p class="code text-xs text-ink-3">{{ app.jamb_reg_no }}</p></div>
+      </div>
+      <table class="ledger w-full border-t border-rule">
+        <thead><tr><th>Subject</th><th>Grade</th><th></th></tr></thead>
+        <tbody>{% for subject, grade in app.olevel_results.items %}<tr><td>{{ subject }}</td><td class="code">{{ grade }}</td><td class="text-right text-xs">{% if grade in "A1 B2 B3 C4 C5 C6" %}<span class="text-forest-700">credit</span>{% else %}<span class="text-brick-700">below credit</span>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Documents</h2><span class="eyebrow">{{ documents|length }} uploaded</span></div>
+      <ul class="rows">
+        {% for d in documents %}
+        <li class="flex items-center gap-3 px-4 py-3">
+          <span class="grid h-9 w-9 place-items-center rounded-md bg-forest-50 text-forest-700">{% icon "file-text" 17 %}</span>
+          <div class="min-w-0 flex-1"><p class="text-sm font-medium">{{ d.get_kind_display }}</p><p class="truncate text-xs text-ink-3">{{ d.original_name }} · {{ d.size_bytes|filesizeformat }} · {{ d.uploaded_at|date:"j M, H:i" }}</p></div>
+          <a class="btn btn-secondary btn-sm" href="{% url 'admissions:document' d.pk %}" target="_blank">{% icon "eye" 14 %} Open</a>
+        </li>
+        {% endfor %}
+        {% for m in app.missing_documents %}<li class="flex items-center gap-3 px-4 py-3 text-ochre-700"><span class="grid h-9 w-9 place-items-center rounded-md bg-ochre-100">{% icon "circle-dot" 17 %}</span><span class="text-sm">{{ m }} not uploaded</span></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="space-y-6">
+    <form method="post" class="panel">
+      {% csrf_token %}
+      <div class="panel-head"><h2 class="panel-title">Decision</h2></div>
+      <div class="panel-body space-y-4">
+        <div><label class="label" for="status">Status</label>
+          <select class="field" id="status" name="status">{% for v, l in statuses %}<option value="{{ v }}" {% if app.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div><label class="label" for="am">Message the applicant sees</label><textarea class="field" id="am" name="applicant_message" rows="3" placeholder="For example: Please upload your birth certificate.">{{ app.applicant_message }}</textarea></div>
+        <div><label class="label" for="sn">Note for Admissions staff</label><textarea class="field" id="sn" name="staff_note" rows="2">{{ app.staff_note }}</textarea></div>
+        <button class="btn btn-primary w-full">{% icon "check" 16 %} Save</button>
+      </div>
+    </form>
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Contact</h2></div>
+      <dl class="panel-body space-y-2.5 text-sm">
+        <div><dt class="eyebrow">Phone</dt><dd class="code">{{ app.phone }}</dd></div>
+        <div><dt class="eyebrow">E-mail</dt><dd>{{ app.email }}</dd></div>
+        <div><dt class="eyebrow">Date of birth · state</dt><dd>{{ app.date_of_birth|date:"j F Y" }} · {{ app.state_of_origin }}</dd></div>
+        {% if app.guardian_name %}<div><dt class="eyebrow">Parent or guardian</dt><dd>{{ app.guardian_name }} · <span class="code">{{ app.guardian_phone }}</span></dd></div>{% endif %}
+        {% if app.referred_by or app.referral %}<div><dt class="eyebrow">Referred by</dt><dd>{% if app.referred_by %}{{ app.referred_by.full_name }} (student){% else %}{{ app.referral.referrer_name }}{% endif %}</dd></div>{% endif %}
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

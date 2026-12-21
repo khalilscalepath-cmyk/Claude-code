@@ -64,6 +64,10 @@ class Command(BaseCommand):
     help = "Send assignment reminders and escalate overdue tickets."
 
     def handle(self, *args, **options):
+        from services import fee_reminders
+
         r = send_reminders()
         e = escalate_tickets()
-        self.stdout.write(f"{r} reminders sent, {e} tickets escalated.")
+        stage, f = fee_reminders.run()
+        self.stdout.write(f"{r} reminders sent, {e} tickets escalated, {f} fee reminders"
+                          f"{' (' + stage + ')' if stage else ''} sent in-app.")

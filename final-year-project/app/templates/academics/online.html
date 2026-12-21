@@ -1,0 +1,67 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Online classes{% endblock %}
+{% block content %}
+{% if user.is_lecturer %}
+{% include "partials/page_head.html" with eyebrow="Teaching · "|add:MIU_SESSION title="Online classes" sub="Post a Zoom or Google Meet link with a date and time. Your students are told at once, and the class shows on their timetable and course page with a Join button." %}
+{% else %}
+{% include "partials/page_head.html" with eyebrow="Learning · "|add:MIU_SESSION title="Online classes" sub="Every online class for your courses, with the link your lecturer posted. The same Join button is on your timetable." %}
+{% endif %}
+
+{% if live %}
+<section class="live-band mt-6">
+  {% for c in live %}
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-3 {% if not forloop.first %}mt-3 border-t border-white/10 pt-3{% endif %}">
+    <span class="flex w-full items-center gap-2 sm:w-auto font-mono text-[0.7rem] uppercase tracking-[0.14em] text-[#f4ab95]"><span class="live-dot"></span>{% if c.starts_at > now %}Starting soon{% else %}Live now{% endif %}</span>
+    <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
+      <p class="font-display text-lg leading-snug">{{ c.offering.code }} {{ c.offering.course.title }}</p>
+      <p class="text-sm text-forest-100/80">{{ c.starts_at|date:"H:i" }} to {{ c.ends_at|date:"H:i" }} · {{ c.offering.lecturer.user.full_name }} · {{ c.meeting_link|platform }}</p>
+    </div>
+    <a class="btn bg-paper text-forest-950 hover:bg-white" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 16 %} Join now</a>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="mt-6 grid gap-6 {% if form %}lg:grid-cols-[minmax(0,1fr)_22rem]{% endif %} lg:items-start">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Coming up</h2><span class="eyebrow">{{ upcoming_count }} scheduled · {{ held }} held so far</span></div>
+    {% for d in days %}
+    <div class="border-t border-rule first:border-t-0">
+      <p class="bg-sheet-2/60 px-4 py-1.5 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-ink-3">{{ d.date|date:"l j F" }}</p>
+      <ul class="rows">
+        {% for c in d.sessions %}
+        <li class="flex flex-wrap items-center gap-3 px-4 py-3">
+          {% include "partials/pmark.html" with url=c.meeting_link %}
+          <div class="min-w-0 flex-1 basis-52">
+            <p class="text-sm font-medium">{{ c.offering.code }} <span class="font-normal text-ink-2">{{ c.offering.course.title }}</span></p>
+            <p class="font-mono text-[0.72rem] text-ink-3">{{ c.starts_at|date:"H:i" }}–{{ c.ends_at|date:"H:i" }} · {{ c.meeting_link|platform }}{% if c.status == "moved" %} · <span class="text-ochre-700">moved online</span>{% endif %}{% if not user.is_lecturer %} · {{ c.offering.lecturer.user.full_name }}{% endif %}</p>
+          </div>
+          {% if user.is_lecturer %}<a class="btn btn-quiet btn-sm" href="{% url 'academics:class_change' c.pk %}">Change</a>{% endif %}
+          {% include "partials/join.html" with c=c %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% empty %}
+    {% empty_state "video" "No online classes coming up" "When a lecturer posts a Zoom or Google Meet link, it appears here." %}
+    {% endfor %}
+  </section>
+
+  {% if form %}
+  <form method="post" class="panel lg:sticky lg:top-6" novalidate>
+    {% csrf_token %}
+    <div class="panel-head"><h2 class="panel-title">Post an online class</h2></div>
+    <div class="panel-body space-y-4">
+      {% if form.non_field_errors %}<p class="field-error">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      {% field form.offering %}
+      {% field form.day %}
+      <div class="grid grid-cols-2 gap-3">{% field form.start %}{% field form.end %}</div>
+      {% field form.meeting_link placeholder="https://zoom.us/j/… or https://meet.google.com/…" %}
+      <p class="flex items-start gap-2 rounded-md bg-sheet-2 px-3 py-2 text-xs text-ink-2">{% icon "bell" 14 "mt-0.5 shrink-0" %} Everyone enrolled gets a notification with the time and the platform.</p>
+    </div>
+    <div class="border-t border-rule px-4 py-3"><button class="btn btn-primary w-full">{% icon "send" 15 %} Post and notify students</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

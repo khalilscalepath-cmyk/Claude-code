@@ -3,6 +3,7 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
 {% include "partials/hero.html" %}
+{% include "partials/live_class.html" %}
 
 <div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem]">
   <div class="space-y-6 min-w-0">
@@ -68,7 +69,7 @@
             <p class="truncate text-sm font-medium {% if c.status == 'cancelled' %}text-ink-3 line-through{% endif %}">{{ c.offering.code }} {{ c.offering.course.title }}</p>
             <div class="mt-1 flex flex-wrap gap-1.5">
               {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>
-              {% elif c.mode == "online" %}<a href="{{ c.meeting_link }}" target="_blank" rel="noopener" class="tag tag-online">{% icon "video" 12 %} Online, join</a>
+              {% elif c.mode == "online" %}<a href="{{ c.meeting_link }}" target="_blank" rel="noopener" class="tag tag-online">{% icon "video" 12 %} Join on {{ c.meeting_link|platform }}</a>
               {% else %}<span class="tag tag-neutral">{% icon "map-pin" 12 %} {{ c.venue }}</span>{% endif %}
               {% if c.status == "moved" %}<span class="tag tag-soon">Changed</span>{% endif %}
             </div>
@@ -108,6 +109,18 @@
         <div class="meter mt-3"><span style="width: {{ fees.paid_percent }}%"></span></div>
         <p class="mt-1.5 text-xs text-ink-3">{{ fees.paid|naira }} paid of {{ fees.charged|naira }}</p>
         <a class="mt-3 inline-flex items-center gap-1 text-sm text-forest-700 hover:underline" href="{% url 'services:fees' %}">Fee statement {% icon "arrow-right" 14 %}</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Invite a friend</h2>{% if ref_count %}<span class="tag tag-ok">{{ ref_count }} referred</span>{% endif %}</div>
+      <div class="panel-body">
+        <p class="text-sm text-ink-2">Know someone who wants to study computing? Share your code. Admissions sees who you referred.</p>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="code flex-1 rounded-md border border-dashed border-forest-300 bg-forest-50/60 px-3 py-2 text-center text-base tracking-[0.12em] text-forest-800">{{ ref_code }}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ ref_link }}" onclick="navigator.clipboard&&navigator.clipboard.writeText(this.dataset.copy).then(()=>{this.textContent='Link copied'})">{% icon "copy" 14 %} Copy link</button>
+        </div>
+        <a class="mt-3 inline-flex items-center gap-1 text-sm text-forest-700 hover:underline" href="{% url 'admissions:refer' %}">Refer someone by name {% icon "arrow-right" 14 %}</a>
       </div>
     </section>
 

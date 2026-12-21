@@ -1,0 +1,48 @@
+{% extends "public_base.html" %}
+{% load ui %}
+{% block title %}Track an application{% endblock %}
+{% block hero %}{% include "admissions/_hero.html" with eyebrow="Track an application" title="Where does my application stand?" sub="Enter your application number and date of birth. You can also send any document you couldn't upload before." %}{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-[20rem_1fr] lg:items-start">
+  <form method="get" class="panel space-y-4 p-5" novalidate>
+    {% if form.non_field_errors %}<p class="rounded-md bg-brick-100/60 px-3 py-2 text-sm text-brick-700">{{ form.non_field_errors.0 }}</p>{% endif %}
+    {% field form.reference placeholder="MIU-APP-2026-0001" cls="font-mono" %}
+    {% field form.date_of_birth "Date of birth" %}
+    <button class="btn btn-primary w-full">{% icon "search" 16 %} Check status</button>
+  </form>
+
+  {% if app %}
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">{{ app.full_name }}</h2><span class="code text-xs text-ink-3">{{ app.reference }}</span></div>
+    <div class="panel-body space-y-5">
+      <div class="steps">{% for s in steps %}<div class="step {% if s.current %}is-current{% elif s.done %}is-done{% endif %}">{{ s.label }}</div>{% endfor %}</div>
+      <div class="rounded-lg {% if app.status == 'offer' %}bg-forest-50 ring-1 ring-forest-100{% elif app.status == 'documents' %}bg-ochre-100/60 ring-1 ring-ochre-200{% elif app.status == 'declined' %}bg-brick-100/50 ring-1 ring-brick-100{% else %}bg-sheet-2 ring-1 ring-rule{% endif %} px-4 py-3">
+        <p class="font-display text-lg font-semibold text-forest-950">{{ app.get_status_display }}</p>
+        <p class="mt-1 text-sm text-ink-2">{% if app.applicant_message %}{{ app.applicant_message }}{% elif app.status == 'submitted' %}We have your application and will start reviewing it soon.{% elif app.status == 'review' %}Admissions is checking your results and documents.{% else %}Admissions will call you with the details.{% endif %}</p>
+        <p class="mt-2 text-xs text-ink-3">Last updated {{ app.updated_at|date:"j F, H:i" }}</p>
+      </div>
+      <dl class="grid gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="eyebrow">Programme</dt><dd class="mt-1">{{ app.programme }}</dd></div>
+        <div><dt class="eyebrow">Entry</dt><dd class="mt-1">{{ app.get_entry_mode_display }}</dd></div>
+        <div><dt class="eyebrow">O'level credits</dt><dd class="mt-1">{{ app.credits|length }} subjects</dd></div>
+      </dl>
+      <div>
+        <p class="eyebrow">Documents</p>
+        <ul class="mt-2 divide-y divide-rule rounded-lg border border-rule text-sm">
+          {% for d in app.documents.all %}<li class="flex items-center gap-2.5 px-3 py-2">{% icon "circle-check" 16 "text-forest-600" %}<span class="flex-1">{{ d.get_kind_display }}</span><span class="text-xs text-ink-3">{{ d.uploaded_at|date:"j M" }}</span></li>{% endfor %}
+          {% for m in app.missing_documents %}<li class="flex items-center gap-2.5 px-3 py-2 text-ochre-700">{% icon "circle-dot" 16 %}<span class="flex-1">{{ m }}</span><span class="text-xs">needed</span></li>{% endfor %}
+        </ul>
+      </div>
+      <form method="post" action="{% url 'admissions:status_upload' %}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3 rounded-lg border border-dashed border-rule-strong bg-sheet-2 p-3">
+        {% csrf_token %}
+        <div class="min-w-[12rem] flex-1">{% field upload.kind "Add a document" %}</div>
+        <div class="min-w-[12rem] flex-1"><label class="label">File</label>{{ upload.file }}</div>
+        <button class="btn btn-secondary">{% icon "file-up" 16 %} Upload</button>
+      </form>
+    </div>
+  </section>
+  {% else %}
+  <section class="panel">{% empty_state "id-card" "Your application will show here" "Your application number starts with MIU-APP. It was on the page you saw after applying." %}</section>
+  {% endif %}
+</div>
+{% endblock %}

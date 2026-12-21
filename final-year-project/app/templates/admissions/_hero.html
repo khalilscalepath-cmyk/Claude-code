@@ -1,0 +1,6 @@
+{# include with eyebrow= title= sub= #}
+<section class="mx-auto max-w-[72rem] px-5 pt-8 pb-28">
+  <p class="font-mono text-xs uppercase tracking-[0.16em] text-ochre-200">{{ eyebrow }}</p>
+  <h1 class="mt-3 max-w-[44rem] text-[2.2rem] leading-[1.08] text-sheet sm:text-[2.7rem]">{{ title }}</h1>
+  {% if sub %}<p class="mt-3 max-w-[40rem] text-forest-100/85">{{ sub }}</p>{% endif %}
+</section>

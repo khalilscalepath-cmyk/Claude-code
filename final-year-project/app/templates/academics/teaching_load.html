@@ -1,0 +1,67 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Teaching load{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-rule pb-5">
+  <div class="min-w-0">
+    <p class="eyebrow">Teaching load · {{ MIU_SESSION }} · {{ MIU_SEMESTER|lower }}</p>
+    <h1 class="mt-1.5 text-[1.75rem] leading-tight sm:text-[1.9rem]">{% if user.is_lecturer %}What you teach this session{% else %}{{ lecturer.user.full_name }}{% endif %}</h1>
+    <p class="mt-1.5 text-ink-2">{{ lecturer.department.name }}{% if lecturer.office_location %} · {{ lecturer.office_location }}{% endif %}. Courses are assigned by the Faculty Office.</p>
+  </div>
+  {% if lecturers %}
+  <form method="get" class="flex items-center gap-2">
+    <label class="sr-only" for="lect">Lecturer</label>
+    <select id="lect" name="lecturer" class="field !h-10 !w-64" onchange="this.form.submit()">
+      {% for l in lecturers %}<option value="{{ l.pk }}" {% if l == lecturer %}selected{% endif %}>{{ l.user.full_name }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-secondary">Show</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+<div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+  <div class="panel px-4 py-3"><p class="font-display text-2xl font-semibold text-forest-950">{{ totals.courses }}</p><p class="text-xs text-ink-3">course{{ totals.courses|pluralize }}</p></div>
+  <div class="panel px-4 py-3"><p class="font-display text-2xl font-semibold text-forest-950">{{ totals.units }}</p><p class="text-xs text-ink-3">credit units</p></div>
+  <div class="panel px-4 py-3"><p class="font-display text-2xl font-semibold text-forest-950">{{ totals.students }}</p><p class="text-xs text-ink-3">student places</p></div>
+  <div class="panel px-4 py-3"><p class="font-display text-2xl font-semibold {% if totals.weekly_hours > 12 %}text-ochre-700{% else %}text-forest-950{% endif %}">{{ totals.weekly_hours }}</p><p class="text-xs text-ink-3">contact hours a week</p></div>
+  <div class="panel col-span-2 px-4 py-3 sm:col-span-1"><p class="font-display text-2xl font-semibold text-forest-950">{{ totals.left }}</p><p class="text-xs text-ink-3">classes still to teach</p></div>
+</div>
+
+<div class="mt-6 grid gap-4 md:grid-cols-2">
+  {% for r in rows %}
+  <article class="panel">
+    <div class="panel-head">
+      <div class="min-w-0">
+        <p class="flex items-center gap-2"><span class="{{ r.off.code|dept }}">{{ r.off.code }}</span><span class="font-mono text-[0.72rem] text-ink-3">{{ r.off.course.level }} level · {{ r.off.course.credit_units }} units</span></p>
+        <h2 class="panel-title mt-1.5 truncate">{{ r.off.course.title }}</h2>
+      </div>
+      <a class="btn btn-quiet btn-sm" href="{% url 'academics:course' r.off.pk %}">Open</a>
+    </div>
+    <div class="panel-body">
+      <dl class="grid grid-cols-4 gap-2 text-center">
+        <div><dt class="text-[0.7rem] text-ink-3">Students</dt><dd class="font-display text-xl font-semibold">{{ r.students }}</dd></div>
+        <div><dt class="text-[0.7rem] text-ink-3">Hours/week</dt><dd class="font-display text-xl font-semibold">{{ r.weekly_hours }}</dd></div>
+        <div><dt class="text-[0.7rem] text-ink-3">Held</dt><dd class="font-display text-xl font-semibold">{{ r.held }}</dd></div>
+        <div><dt class="text-[0.7rem] text-ink-3">Online</dt><dd class="font-display text-xl font-semibold text-dusk-700">{{ r.online }}</dd></div>
+      </dl>
+      {% with total=r.held|add:r.left %}
+      <div class="mt-4 meter" role="img" aria-label="{{ r.held }} of {{ total }} classes held"><span style="width: {% widthratio r.held total 100 %}%"></span></div>
+      <p class="mt-1.5 text-xs text-ink-3">{{ r.held }} of {{ total }} classes held this semester</p>
+      {% endwith %}
+      {% if r.next %}
+      <div class="mt-4 flex items-center gap-3 rounded-md border border-rule bg-sheet-2/50 px-3 py-2">
+        {% if r.next.mode == "online" %}{% include "partials/pmark.html" with url=r.next.meeting_link %}{% else %}<span class="pmark pmark-jitsi">{% icon "map-pin" 14 %}</span>{% endif %}
+        <div class="min-w-0 flex-1 text-sm"><p class="font-medium">Next: {{ r.next.starts_at|date:"D j M, H:i" }}</p><p class="truncate text-xs text-ink-3">{% if r.next.mode == "online" %}Online on {{ r.next.meeting_link|platform }}{% else %}{{ r.next.venue }}{% endif %}</p></div>
+        {% if r.next.mode == "online" %}{% include "partials/join.html" with c=r.next %}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="md:col-span-2">{% empty_state "graduation-cap" "No courses assigned yet" "The Faculty Office assigns courses at the start of each session." %}</div>
+  {% endfor %}
+</div>
+{% if user.is_lecturer %}
+<p class="mt-6 text-sm text-ink-2">Teaching a class online this week? <a class="text-forest-700 underline underline-offset-2" href="{% url 'academics:online' %}">Post the Zoom or Google Meet link</a> and your students get a Join button.</p>
+{% endif %}
+{% endblock %}

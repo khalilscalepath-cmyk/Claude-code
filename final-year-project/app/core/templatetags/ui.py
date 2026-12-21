@@ -156,3 +156,46 @@ def dept(code):
     """CSS class for a course code's department prefix, so SEN, CSC and CYB courses read apart."""
     prefix = str(code or "").split(" ")[0].upper()
     return f"dept dept-{prefix}" if prefix in {"SEN", "CSC", "CYB", "IFT"} else "dept dept-SEN"
+
+
+@register.simple_tag
+def field(bound, label=None, help="", placeholder="", cls=""):
+    """A labelled form field in the app's style, with its error under it."""
+    widget = bound.field.widget
+    attrs = {"class": f"field {cls}".strip()}
+    input_type = getattr(widget, "input_type", "")
+    if input_type in {"checkbox", "file", "radio"}:
+        attrs = {"class": cls} if cls else {}
+    if placeholder:
+        attrs["placeholder"] = placeholder
+    if input_type == "date":
+        pass
+    if widget.__class__.__name__ == "Textarea":
+        attrs.setdefault("rows", 3)
+    html = bound.as_widget(attrs=attrs)
+    lab = escape(label if label is not None else bound.label)
+    req = "" if bound.field.required else ' <span class="font-normal text-ink-3">(optional)</span>'
+    err = "".join(f'<p class="field-error">{escape(e)}</p>' for e in bound.errors)
+    help = help or bound.help_text
+    hlp = f'<p class="form-help !mt-1">{escape(help)}</p>' if help else ""
+    return mark_safe(f'<div><label class="label" for="{bound.id_for_label}">{lab}{req}</label>{html}{hlp}{err}</div>')
+
+
+@register.filter
+def getfield(form, name):
+    return form[name]
+
+
+@register.filter
+def platform(url):
+    """The meeting platform's name for a class link: Zoom, Google Meet, Microsoft Teams or Jitsi Meet."""
+    from academics.online import platform_of
+
+    return platform_of(url)[0]
+
+
+@register.filter
+def platform_key(url):
+    from academics.online import platform_of
+
+    return platform_of(url)[1]

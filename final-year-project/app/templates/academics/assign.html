@@ -1,0 +1,49 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Courses and lecturers{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Faculty Office · "|add:MIU_SESSION title="Courses and lecturers" sub="Who teaches what this session. Change a lecturer and both the new and the old lecturer are told, and the course moves to the new lecturer's teaching load." %}
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+  <section class="panel overflow-x-auto">
+    <table class="ledger w-full">
+      <thead><tr><th>Course</th><th class="num">Units</th><th class="num">Students</th><th>Lecturer</th></tr></thead>
+      <tbody>
+        {% for off in offs %}
+        <tr>
+          <td><p><span class="{{ off.code|dept }}">{{ off.code }}</span></p><p class="mt-1 text-sm">{{ off.course.title }}</p></td>
+          <td class="num">{{ off.course.credit_units }}</td>
+          <td class="num">{{ off.enrolments.count }}</td>
+          <td>
+            <form method="post" class="flex items-center gap-2">
+              {% csrf_token %}<input type="hidden" name="offering" value="{{ off.pk }}">
+              <label class="sr-only" for="lect-{{ off.pk }}">Lecturer for {{ off.code }}</label>
+              <select id="lect-{{ off.pk }}" name="lecturer" class="field !h-9 min-w-52 !text-sm">
+                {% for l in lecturers %}<option value="{{ l.pk }}" {% if l.pk == off.lecturer_id %}selected{% endif %}>{{ l.user.full_name }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-secondary btn-sm">Assign</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Load per lecturer</h2><span class="eyebrow">credit units</span></div>
+    <ul class="rows">
+      {% for r in load %}
+      <li class="px-4 py-3">
+        <div class="flex items-baseline justify-between gap-2">
+          <a class="min-w-0 truncate text-sm font-medium hover:underline" href="{% url 'academics:teaching_load' %}?lecturer={{ r.lecturer.pk }}">{{ r.lecturer.user.full_name }}</a>
+          <span class="shrink-0 whitespace-nowrap font-mono text-xs text-ink-2">{{ r.units }} units · {{ r.courses }} course{{ r.courses|pluralize }}</span>
+        </div>
+        <div class="meter mt-2" {% if r.units > 9 %}data-tone="soon"{% endif %}><span style="width: {% widthratio r.units 12 100 %}%"></span></div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="border-t border-rule px-4 py-3 text-xs text-ink-3">The bar fills at 12 units. Over 9 shows in ochre, a sign to share the load.</p>
+  </section>
+</div>
+{% endblock %}

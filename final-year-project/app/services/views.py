@@ -62,26 +62,77 @@ def is_bursary(user):
 
 @login_required
 def fee_records(request):
+    """Every student's fee position, split into paid in full, part-paid and not paid (Bursary and Faculty Office)."""
     if not is_bursary(request.user):
         raise PermissionDenied
+    from . import fee_reminders
+
     q = request.GET.get("q", "").strip()
-    owing = request.GET.get("owing") == "1"
-    students = Student.objects.select_related("user")
-    if q:
-        students = students.filter(Q(matric_no__icontains=q) | Q(user__full_name__icontains=q))
-    rows = []
-    for s in students.order_by("matric_no"):
-        charged = s.fee_items.aggregate(t=Sum("amount"))["t"] or Decimal(0)
-        paid = s.payments.aggregate(t=Sum("amount"))["t"] or Decimal(0)
-        bal = charged - paid
-        if owing and bal <= 0:
-            continue
-        rows.append({"s": s, "charged": charged, "paid": paid, "balance": bal})
-    totals = {
-        "charged": sum(r["charged"] for r in rows), "paid": sum(r["paid"] for r in rows),
-        "balance": sum(r["balance"] for r in rows), "owing": sum(1 for r in rows if r["balance"] > 0),
+    state = request.GET.get("state", "owing" if request.GET.get("owing") == "1" else "")
+    everyone = fee_reminders.accounts()
+    groups = {
+        "paid": {"label": "Paid in full", "tone": "ok", "n": 0, "amount": Decimal(0)},
+        "part": {"label": "Part-paid", "tone": "soon", "n": 0, "amount": Decimal(0)},
+        "unpaid": {"label": "Not paid", "tone": "late", "n": 0, "amount": Decimal(0)},
     }
-    return render(request, "services/fee_records.html", {"rows": rows, "q": q, "owing": owing, "totals": totals})
+    for a in everyone:
+        g = groups[a.state]
+        g["n"] += 1
+        g["amount"] += a.paid if a.state == "paid" else a.balance
+    for key, g in groups.items():
+        g["key"] = key
+        g["share"] = round(g["n"] / len(everyone) * 100) if everyone else 0
+    rows = everyone
+    if q:
+        ql = q.lower()
+        rows = [a for a in rows if ql in a.student.matric_no.lower() or ql in a.student.user.full_name.lower()]
+    if state == "owing":
+        rows = [a for a in rows if a.balance > 0]
+    elif state in groups:
+        rows = [a for a in rows if a.state == state]
+    rows = [{"s": a.student, "charged": a.charged, "paid": a.paid, "balance": a.balance, "state": a.state} for a in rows]
+    totals = {
+        "charged": sum((r["charged"] for r in rows), Decimal(0)), "paid": sum((r["paid"] for r in rows), Decimal(0)),
+        "balance": sum((r["balance"] for r in rows), Decimal(0)), "owing": sum(1 for r in rows if r["balance"] > 0),
+    }
+    collected = sum((a.paid for a in everyone), Decimal(0))
+    expected = sum((a.charged for a in everyone), Decimal(0))
+    return render(request, "services/fee_records.html", {
+        "rows": rows, "q": q, "state": state, "totals": totals, "groups": list(groups.values()),
+        "collected": collected, "expected": expected, "collected_pct": round(collected / expected * 100) if expected else 0,
+        "students": len(everyone), "next_reminder": (fee_reminders.schedule(n=1) or [None])[0],
+    })
+
+
+@login_required
+def fee_reminder_page(request):
+    """The automatic fee reminders: schedule, a preview of what each student gets, and what has gone out."""
+    if not is_bursary(request.user):
+        raise PermissionDenied
+    from ai.assistants import model_enabled
+
+    from . import fee_reminders
+
+    if request.method == "POST":
+        words, n = fee_reminders.run(stage=fee_reminders.next_stage())
+        if n:
+            messages.success(request, f"Demo run: {n} reminder{'s' if n != 1 else ''} ({words}) went to students' "
+                                      "notifications. No e-mail or SMS was sent.")
+        else:
+            messages.info(request, f"Everyone who owes has already had the reminder for {words}.")
+        return redirect("services:fee_reminders")
+    owing = [a for a in fee_reminders.accounts() if a.balance > 0]
+    upcoming = fee_reminders.schedule(n=6)
+    next_words = upcoming[0][1] if upcoming else "the next reminder point"
+    previews = []
+    for a in sorted(owing, key=lambda a: -a.balance)[:4]:
+        previews.append({"a": a, "text": fee_reminders.template_draft(a, next_words)})
+    return render(request, "services/fee_reminders.html", {
+        "deadline": fee_reminders.deadline(), "upcoming": upcoming, "owing": owing, "previews": previews,
+        "history": fee_reminders.history(), "ai_on": model_enabled(),
+        "owed": sum((a.balance for a in owing), Decimal(0)),
+        "rule_before": fee_reminders.BEFORE_DEADLINE, "rule_after": fee_reminders.AFTER_EVERY,
+    })
 
 
 class PaymentForm(forms.ModelForm):

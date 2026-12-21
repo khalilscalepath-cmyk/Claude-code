@@ -56,6 +56,24 @@ COURSES = [
     ("CYB 401", "Information Security Management", 2, "yusuf", [(4, 11, 2, "Lab 1")]),
 ]
 
+def online_link(code, day):
+    """A Zoom or Google Meet link for a course's online meeting on a day (made up, in the real formats)."""
+    if code.startswith("SEN 403") or code.startswith("CYB"):
+        return f"https://zoom.us/j/84{abs(hash_code(code)) % 1000:03d}{day:%m%d}61"
+    return f"https://meet.google.com/{meet_code(code, day)}"
+
+
+def hash_code(text):
+    return sum(ord(c) * (i + 7) for i, c in enumerate(text))
+
+
+def meet_code(code, day):
+    letters = "abcdefghijkmnopqrstuvwxyz"
+    n = hash_code(f"{code}{day:%Y%m%d}")
+    out = "".join(letters[(n // (25 ** i)) % 25] for i in range(10))
+    return f"{out[:3]}-{out[3:7]}-{out[7:]}"
+
+
 LECTURERS = {
     "musa": ("Dr. Ibrahim Musa", "MIU/STF/CMP/014", "Software Engineering", "Block C, Room 12"),
     "adeyemi": ("Dr. Funmilayo Adeyemi", "MIU/STF/CMP/021", "Software Engineering", "Block C, Room 9"),
@@ -95,11 +113,18 @@ class Command(BaseCommand):
         self.communication()
         self.services()
         self.ai_documents()
+        self.online_classes()
+        self.admissions()
+        self.fee_reminders()
         if opts.get("verbosity", 1):
             self.stdout.write(self.style.SUCCESS("Demo data ready. Password for every account: " + DEMO_PASSWORD))
 
     # ------------------------------------------------------------------
     def wipe(self):
+        from admissions.models import Application, ApplicationDocument, Referral, VisitBooking
+
+        for model in (ApplicationDocument, Application, Referral, VisitBooking):
+            model.objects.all().delete()
         for model in (
             TicketReply, Ticket, Payment, FeeItem, Notification, Message, Conversation, Meeting, Announcement,
             AttendanceRecord, Submission, AssessmentScore, Assignment, ClassSession, Enrolment, LibraryItem,
@@ -180,7 +205,7 @@ class Command(BaseCommand):
                             offering=off, starts_at=at(day, hour), ends_at=at(day, hour + hours),
                             mode=ClassSession.Mode.PHYSICAL if venue else ClassSession.Mode.ONLINE,
                             venue=venue or "",
-                            meeting_link="" if venue else f"https://meet.jit.si/miu-{slug}-{day:%Y%m%d}",
+                            meeting_link="" if venue else online_link(code, day),
                             status=ClassSession.Status.HELD if at(day, hour + hours) < self.now else ClassSession.Status.SCHEDULED,
                         )
                 week += timedelta(weeks=1)
@@ -264,7 +289,7 @@ class Command(BaseCommand):
             self.moved.mode = ClassSession.Mode.ONLINE
             self.moved.status = ClassSession.Status.MOVED
             self.moved.venue = ""
-            self.moved.meeting_link = f"https://meet.jit.si/miu-sen401-{timezone.localtime(self.moved.starts_at):%Y%m%d}"
+            self.moved.meeting_link = "https://meet.google.com/tqv-hmrw-pzk"
             self.moved.save()
         self.cancelled = upcoming.filter(offering=self.offerings["SEN 407"]).first()
         if self.cancelled:
@@ -398,6 +423,9 @@ class Command(BaseCommand):
                 Payment.objects.create(student=s, amount=Decimal(amount), receipt_no=f"RCPT-2026-{receipt:05d}",
                                        paid_on=self.today - timedelta(days=days_ago), recorded_by=bursar)
 
+        # Three students have paid nothing yet, so "not paid" is a real group on the Bursary's fee records.
+        Payment.objects.filter(student__in=[self.students[i] for i in (7, 13, 19) if i < len(self.students)]).delete()
+
         def ticket(category, subject, office, *, by=None, name="", phone="", days_ago=0, status="new", anon=False,
                    replies=(), assigned=True):
             created = self.now - timedelta(days=days_ago, hours=rng.randint(0, 6))
@@ -458,3 +486,175 @@ class Command(BaseCommand):
             d = Document.objects.create(source_type=Document.SourceType.KNOWLEDGE_BASE, office=self.offices[office],
                                         title=title, approved_by=self.offices[office].head_user)
             index_document(d, text)
+
+    # ------------------------------------------------------------------
+    def online_classes(self):
+        """Online classes lecturers posted with Zoom, Google Meet and Teams links, one of them on right now."""
+        live_start = self.now.replace(second=0, microsecond=0) - timedelta(minutes=20)
+        week_start = self.today - timedelta(days=self.today.weekday())
+        extra = [
+            ("SEN 403", live_start, 90, "https://zoom.us/j/84390127761", "Tutorial on test plans"),
+            ("CSC 401", at(week_start + timedelta(days=12), 10), 120, "https://meet.google.com/rbx-qmwe-kfa", "Revision"),
+            ("CYB 401", at(week_start + timedelta(days=9), 16), 60,
+             "https://teams.microsoft.com/l/meetup-join/miu-cyb401-guest-lecture", "Guest lecture"),
+            ("SEN 405", at(week_start + timedelta(days=8), 16), 60, "https://meet.google.com/hkd-zwpa-mte", "Usability clinic"),
+        ]
+        for code, starts, minutes, link, _what in extra:
+            off = self.offerings[code]
+            cs = ClassSession.objects.create(offering=off, starts_at=starts, ends_at=starts + timedelta(minutes=minutes),
+                                             mode=ClassSession.Mode.ONLINE, venue="", meeting_link=link)
+            when = timezone.localtime(cs.starts_at)
+            label = "Zoom" if "zoom" in link else "Google Meet" if "meet.google" in link else "Microsoft Teams"
+            Notification.objects.bulk_create([
+                Notification(user=s.user, kind=Notification.Kind.CLASS_CHANGE, link="/classes/online/",
+                             message=f"{code} has an online class on {when:%a %-d %b} at {when:%H:%M} on {label}. "
+                                     "The Join button is on your timetable.",
+                             created_at=self.now - timedelta(hours=26), is_read=True)
+                for s in off.enrolled_students()
+            ])
+
+    # ------------------------------------------------------------------
+    def admissions(self):
+        """Applications, visit bookings and referrals that came in from the public pages."""
+        from django.core.files.base import ContentFile
+
+        from admissions import booking
+        from admissions.models import Application, ApplicationDocument, Referral, VisitBooking
+
+        amina, zainab = self.students[0].user, self.students[9].user
+        refs = {}
+        for key, (by, name, contact, friend, phone, email, rel, prog, status, days) in {
+            "hauwa": (amina, amina.full_name, amina.email, "Hauwa Bello", "08031234501", "hauwa.bello@example.com",
+                      "sibling", "B.Sc. Software Engineering", "applied", 12),
+            "kabir": (amina, amina.full_name, amina.email, "Kabir Aliyu", "08031234502", "", "friend",
+                      "B.Sc. Cyber Security", "contacted", 6),
+            "tunde": (zainab, zainab.full_name, zainab.email, "Tunde Lawal", "08031234503", "tunde.lawal@example.com",
+                      "relative", "B.Sc. Computer Science", "new", 2),
+            "grace": (None, "Mrs. Comfort Etim", "08022223333", "Grace Etim", "08031234504", "", "child",
+                      "B.Sc. Information Technology", "new", 1),
+            "yusuf": (None, "Mr. Idris Bala", "idris.bala@example.com", "Yusuf Bala", "08031234505", "", "child",
+                      "B.Sc. Software Engineering", "contacted", 9),
+        }.items():
+            refs[key] = Referral.objects.create(
+                referrer_name=name, referrer_contact=contact, referrer_user=by, friend_name=friend, friend_phone=phone,
+                friend_email=email, relationship=rel, programme=prog, status=status,
+                created_at=self.now - timedelta(days=days, hours=3))
+
+        apps = [
+            # name, email, phone, dob, state, programme, mode, utme, olevel, status, days ago, referral, referred_by, docs
+            ("Hauwa Bello", "hauwa.bello@example.com", "08031234501", "2007-05-02", "Kano", "B.Sc. Software Engineering",
+             "utme", 268, {"English": "B2", "Mathematics": "A1", "Physics": "B3", "Chemistry": "C4", "Biology": "B3", "Economics": "C5"},
+             "offer", 10, "hauwa", amina, "olevel jamb birth photo"),
+            ("Chukwudi Nnaji", "chukwudi.nnaji@example.com", "08061110001", "2006-11-19", "Enugu", "B.Sc. Computer Science",
+             "utme", 231, {"English": "C4", "Mathematics": "B3", "Physics": "C5", "Chemistry": "C6", "Further Mathematics": "B3"},
+             "review", 4, None, None, "olevel jamb birth photo"),
+            ("Aisha Umar", "aisha.umar@example.com", "08061110002", "2007-02-27", "Kaduna", "B.Sc. Cyber Security",
+             "utme", 214, {"English": "B3", "Mathematics": "C5", "Physics": "C6", "Computer Studies": "B2", "Biology": "C4"},
+             "documents", 3, None, zainab, "olevel jamb"),
+            ("Peter Okoro", "peter.okoro@example.com", "08061110003", "2004-08-08", "Delta", "B.Sc. Information Technology",
+             "direct", None, {"English": "C5", "Mathematics": "C6", "Physics": "C4", "Economics": "B3", "Geography": "C6"},
+             "submitted", 1, None, None, "olevel birth photo"),
+            ("Yusuf Bala", "yusuf.bala@example.com", "08031234505", "2007-09-14", "Bauchi", "B.Sc. Software Engineering",
+             "utme", 189, {"English": "C6", "Mathematics": "D7", "Physics": "C5", "Chemistry": "C6", "Biology": "C5"},
+             "declined", 8, "yusuf", None, "olevel jamb birth photo"),
+            ("Esther Adamu", "esther.adamu@example.com", "08061110005", "2006-04-30", "Plateau", "B.Sc. Software Engineering",
+             "utme", 252, {"English": "A1", "Mathematics": "B2", "Physics": "B3", "Chemistry": "B3", "Literature in English": "A1"},
+             "submitted", 0, None, None, "olevel jamb birth photo"),
+        ]
+        messages = {
+            "offer": "Congratulations. You have a provisional offer for B.Sc. Software Engineering. Bring the originals of "
+                     "your documents to the Admissions Office for screening.",
+            "documents": "Thank you. We still need your birth certificate and a passport photograph. Upload them on this page.",
+            "declined": "Your Mathematics grade is below the credit the programme needs. You can apply again with a new O'level result.",
+        }
+        for (name, email, phone, dob, state, prog, mode, utme, olevel, status, days, ref, by, docs) in apps:
+            a = Application.objects.create(
+                full_name=name, email=email, phone=phone, date_of_birth=dob, state_of_origin=state, programme=prog,
+                entry_mode=mode, jamb_reg_no=f"2026{hash_code(name) * 7919 % 10**8:08d}AB" if mode == "utme" else "",
+                jamb_score=utme, olevel_results=olevel, guardian_name=f"{name.split()[-1]} family", guardian_phone="08035550101",
+                referral=refs.get(ref), referred_by=by, status=status, applicant_message=messages.get(status, ""),
+                created_at=self.now - timedelta(days=days, hours=5))
+            for kind in docs.split():
+                content, ext = (demo_photo(name), "png") if kind == "photo" else (demo_pdf(name, kind), "pdf")
+                d = ApplicationDocument(application=a, kind=kind, original_name=f"{kind}-{name.split()[0].lower()}.{ext}",
+                                        size_bytes=len(content), uploaded_at=a.created_at)
+                d.file.save(d.original_name, ContentFile(content), save=True)
+
+        # Visits: two already attended, the rest booked into real upcoming slots.
+        for kind, day_back, hour, name, phone, size, prog, note in [
+            ("tour", 5, 10, "Mr. Danladi Usman", "08077770001", 3, "B.Sc. Computer Science", "Coming with my son and his cousin."),
+            ("advice", 2, 11, "Mrs. Ruth Okafor", "08077770002", 1, "B.Sc. Cyber Security", "Wants to know about direct entry."),
+        ]:
+            day = self.today - timedelta(days=day_back)
+            while day.weekday() >= 5:
+                day -= timedelta(days=1)
+            VisitBooking.objects.create(kind=kind, starts_at=at(day, hour), name=name, phone=phone, party_size=size,
+                                        programme=prog, note=note, status="attended",
+                                        created_at=self.now - timedelta(days=day_back + 3))
+        upcoming = [
+            ("tour", 0, 0, "Hajiya Binta Sule", "08077770003", 2, "B.Sc. Software Engineering", "First time on campus."),
+            ("tour", 0, 0, "Kelechi Ibe", "08077770004", 4, "B.Sc. Computer Science", "School group from a secondary school club."),
+            ("advice", 0, 1, "Ibrahim Tanko", "08077770005", 1, "B.Sc. Information Technology", "UTME 224, asks about the cut-off."),
+            ("advice", 1, 2, "Mary Edet", "08077770006", 1, "B.Sc. Software Engineering", ""),
+            ("tour", 2, 1, "Olumide Fashola", "08077770007", 2, "B.Sc. Cyber Security", ""),
+        ]
+        for kind, day_i, slot_i, name, phone, size, prog, note in upcoming:
+            day, row = booking.slots_for(kind)[day_i]
+            VisitBooking.objects.create(kind=kind, starts_at=row[slot_i % len(row)].starts_at, name=name, phone=phone,
+                                        party_size=size, programme=prog, note=note,
+                                        created_at=self.now - timedelta(hours=self.rng.randint(2, 40)))
+
+    # ------------------------------------------------------------------
+    def fee_reminders(self):
+        """The automatic fee reminders that would already have gone out this session."""
+        from services import fee_reminders
+
+        fee_reminders.backfill(self.today)
+        for i, n in enumerate(Notification.objects.filter(kind=Notification.Kind.REMINDER, link__contains="?reminder=")):
+            if i % 3:
+                n.is_read = True
+                n.save(update_fields=["is_read"])
+
+
+def demo_pdf(name, kind):
+    """A one-page placeholder PDF standing in for an applicant's scanned document."""
+    title = {"olevel": "O'level result (demo placeholder)", "jamb": "UTME result slip (demo placeholder)",
+             "birth": "Birth certificate (demo placeholder)"}.get(kind, "Document (demo placeholder)")
+    text = f"BT /F1 18 Tf 60 760 Td ({title}) Tj 0 -30 Td /F1 12 Tf (Applicant: {name}) Tj 0 -18 Td " \
+           f"(MIU Connect demo data. Not a real document.) Tj ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(text)} >>\nstream\n{text}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
+def demo_photo(name):
+    """A placeholder passport photo: the applicant's initials on a plain background."""
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("RGB", (300, 360), (222, 231, 240))
+    draw = ImageDraw.Draw(img)
+    initials = "".join(p[0] for p in name.split()[:2]).upper()
+    try:
+        font = ImageFont.load_default(size=96)
+    except TypeError:
+        font = ImageFont.load_default()
+    box = draw.textbbox((0, 0), initials, font=font)
+    draw.text(((300 - (box[2] - box[0])) / 2, (360 - (box[3] - box[1])) / 2 - 20), initials, fill=(61, 86, 117), font=font)
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()

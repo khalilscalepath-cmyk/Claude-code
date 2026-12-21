@@ -9,6 +9,27 @@ It is built from the design in chapter three: the 27 tables of Table 3.3
 four modules of Figure 3.8. It runs on sample data only and stands apart from
 the University's student portal; people come in through one CSV import.
 
+The public side (apply, book a visit, refer someone, track an application) adds
+four tables to the 27: `applications`, `application_documents`,
+`visit_bookings` and `referrals`. Chapter three should list them with the
+others; their columns are in `admissions/models.py`.
+
+## What is in it
+
+- Students: courses, timetable, online classes with a Join button (Zoom,
+  Google Meet, Teams or Jitsi), assignments, QR attendance, study assistant,
+  fees, complaints, meetings, and a referral code to share.
+- Lecturers: courses, teaching load for the session, posting an online class,
+  assignments and grading, attendance, early warning.
+- Faculty Office (admin): people, assigning lecturers to courses, teaching
+  load per lecturer, offices overview.
+- Bursary: who has paid in full, part-paid or not paid, recording payments,
+  and automatic fee reminders.
+- Admissions: applications with documents, visit bookings, referrals, and the
+  leads from the AI advisor.
+- Public, no login: the AI receptionist and advisor, apply with documents,
+  track an application, book a campus tour or advice session, refer someone.
+
 ## Run it
 
 You need Python 3.11 or newer.
@@ -43,8 +64,11 @@ day you run it, so countdowns and overdue tickets always look current.
 
 ## Background jobs
 
-Reminders (4 days, 1 day and on the due day) and ticket escalation run from one
-command. In the pilot Celery runs it every hour; for the demo run it by hand or
+Assignment reminders (4 days, 1 day and on the due day), ticket escalation
+and fee reminders run from one command. Fee reminders go to everyone who
+still owes at 30, 14, 7 and 1 days before `FEE_DEADLINE`, on the day, and
+weekly after it. In the demo they are in-app notifications only, never e-mail
+or SMS; the Bursary's Fee reminders page has a "Run now" button. In the pilot Celery runs it every hour; for the demo run it by hand or
 from cron or Windows Task Scheduler:
 
 ```bash
@@ -66,7 +90,9 @@ records and personal details never are.
 python manage.py test tests
 ```
 
-17 tests, named after the functional requirements FR1 to FR15 in Table 3.4.
+34 tests: 17 named after the functional requirements FR1 to FR15 in Table 3.4,
+7 for the public admissions pages, and 10 for online classes, teaching load,
+course assignment and fee reminders.
 
 ## How the demo differs from the pilot design
 
@@ -90,6 +116,8 @@ and roles but runs on one laptop:
 | `ANTHROPIC_API_KEY` | empty | Turns on Claude for the AI features |
 | `ANTHROPIC_MODEL` | `claude-opus-5-5` | Model used when the key is set |
 | `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS` | development values | Must be set for any deployment |
+| `FEE_DEADLINE` | `2027-01-15` | The date fee reminders count down to |
+| `MIU_TIME_ZONE` | `Africa/Lagos` | Time zone for dates and times |
 
 Early warning thresholds, reminder days and the QR code window are in
 `miuconnect/settings.py` (`EARLY_WARNING`, `REMINDER_DAYS`, `QR_WINDOW_SECONDS`).
@@ -99,9 +127,10 @@ Early warning thresholds, reminder days and the QR code window are in
 | Folder | Chapter three part | What it holds |
 | --- | --- | --- |
 | `accounts/` | Accounts and roles | `users`, `departments`, `students`, `lecturers`, `offices`, `office_staff`; login by matric number, staff number or e-mail |
-| `academics/` | Academic tracking | Courses, offerings, timetable, assignments, CA scores, QR attendance, early warning, library |
+| `academics/` | Academic tracking | Courses, offerings, lecturer assignment, teaching load, timetable, online classes, assignments, CA scores, QR attendance, early warning, library |
 | `comms/` | Communication | Announcements, notifications (NotificationService), channels and direct messages, meetings |
-| `services/` | Student services | Fee items, payments and statements, complaint tickets, CRM inbox, admissions leads |
+| `services/` | Student services | Fee items, payments and statements, paid/part-paid/not-paid view, automatic fee reminders, complaint tickets, CRM inbox, admissions leads |
+| `admissions/` | Student services (public side) | Applications and documents, visit bookings and time slots, referrals and referral codes, the Admissions office view |
 | `ai/` | AI assistance | Documents and passages, RetrievalService, StudyAssistant, Receptionist, AdmissionsAdvisor, public page |
 | `core/` | Shell | Role overviews, navigation, people import, `seed_demo`, `run_jobs`, design system page (`/design/`) |
 | `static/src/app.css` | | Design tokens and components (Tailwind CSS v4) |

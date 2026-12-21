@@ -37,7 +37,8 @@ export const ICONS = [
   "file-text", "video", "user-round", "settings-2", "phone", "map-pin",
   "building-2", "graduation-cap", "message-circle-question", "send", "plus",
   "paperclip", "download", "funnel", "circle-check", "circle-dot", "monitor",
-  "school", "flag", "list-checks", "mic", "upload", "eye", "lock",
+  "school", "flag", "list-checks", "monitor-play", "briefcase", "bell-ring", "user-cog", "mic", "upload", "eye", "lock",
+  "user-plus", "file-check", "file-up", "calendar-check", "copy", "share-2", "id-card", "ticket",
 ];
 mkdirSync("core/icons", { recursive: true });
 for (const name of ICONS) {

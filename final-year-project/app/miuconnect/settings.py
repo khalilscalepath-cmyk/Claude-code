@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "services",
     "ai",
     "core",
+    "admissions",
 ]
 
 MIDDLEWARE = [
@@ -122,7 +123,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-gb"
-TIME_ZONE = "Africa/Lagos"
+TIME_ZONE = os.environ.get("MIU_TIME_ZONE", "Africa/Lagos")
 USE_I18N = True
 USE_TZ = True
 
@@ -159,6 +160,8 @@ EARLY_WARNING = {
 }
 # Reminder points for assignments (FR7), in days before the due date.
 REMINDER_DAYS = [4, 1, 0]
+# School-fee deadline for this session. Automatic fee reminders count down to it.
+FEE_DEADLINE = os.environ.get("FEE_DEADLINE", "2027-01-15")
 # How long each QR code stays valid (FR8).
 QR_WINDOW_SECONDS = 15
 

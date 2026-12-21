@@ -343,3 +343,122 @@ def library(request):
         "courses": Course.objects.filter(libraryitem__isnull=False).distinct(),
         "types": LibraryItem.ItemType.choices,
     })
+
+
+# ---------------------------------------------------------------- online classes
+@login_required
+def online_classes(request):
+    """Upcoming online classes with their Join links. Lecturers also post new ones here."""
+    from .online import OnlineClassForm, default_initial, platform_of
+
+    if not (request.user.is_student or request.user.is_lecturer or request.user.is_faculty_admin):
+        raise PermissionDenied
+    form = None
+    if request.user.is_lecturer:
+        form = OnlineClassForm(request.user, request.POST or None, initial=default_initial())
+        if request.method == "POST" and form.is_valid():
+            cs = form.save()
+            when = timezone.localtime(cs.starts_at)
+            label = platform_of(cs.meeting_link)[0]
+            n = NotificationService.notify(
+                [s.user for s in cs.offering.enrolled_students()], Notification.Kind.CLASS_CHANGE,
+                f"{cs.offering.code} has an online class on {when:%a %-d %b} at {when:%H:%M} on {label}. "
+                "The Join button is on your timetable.", reverse("academics:online"))
+            messages.success(request, f"Online class posted. {n} students were notified and see a Join button.")
+            return redirect("academics:online")
+    now = timezone.now()
+    qs = (ClassSession.objects.filter(offering__in=offerings_for(request.user), mode=ClassSession.Mode.ONLINE,
+                                      ends_at__gte=now - timedelta(minutes=5))
+          .exclude(status=ClassSession.Status.CANCELLED).select_related("offering__course", "offering__lecturer__user")
+          .order_by("starts_at"))
+    sessions = list(qs[:40])
+    live = [s for s in sessions if s.starts_at <= now + timedelta(minutes=10)]
+    later = [s for s in sessions if s not in live]
+    days = []
+    for s in later:
+        d = timezone.localtime(s.starts_at).date()
+        if not days or days[-1]["date"] != d:
+            days.append({"date": d, "sessions": []})
+        days[-1]["sessions"].append(s)
+    held = (ClassSession.objects.filter(offering__in=offerings_for(request.user), mode=ClassSession.Mode.ONLINE,
+                                        status=ClassSession.Status.HELD).count())
+    return render(request, "academics/online.html", {"form": form, "live": live, "days": days[:7],
+                                                     "upcoming_count": len(later), "held": held, "now": now})
+
+
+# ---------------------------------------------------------------- teaching load
+def load_rows(offerings):
+    now = timezone.now()
+    rows = []
+    for off in offerings:
+        sessions = list(off.class_sessions.exclude(status=ClassSession.Status.CANCELLED))
+        weeks = {timezone.localtime(s.starts_at).isocalendar()[:2] for s in sessions} or {None}
+        hours = sum((s.ends_at - s.starts_at).total_seconds() for s in sessions) / 3600
+        rows.append({
+            "off": off,
+            "students": off.enrolments.count(),
+            "weekly_hours": round(hours / len(weeks), 1) if sessions else 0,
+            "held": sum(1 for s in sessions if s.ends_at < now),
+            "left": sum(1 for s in sessions if s.ends_at >= now),
+            "online": sum(1 for s in sessions if s.mode == ClassSession.Mode.ONLINE),
+            "next": next((s for s in sorted(sessions, key=lambda s: s.starts_at) if s.ends_at >= now), None),
+        })
+    return rows
+
+
+@role_required("lecturer", "admin")
+def teaching_load(request):
+    from accounts.models import Lecturer
+
+    lecturers = Lecturer.objects.select_related("user", "department")
+    if request.user.is_lecturer:
+        lecturer = request.user.lecturer
+    else:
+        lecturer = lecturers.filter(pk=request.GET.get("lecturer") or 0).first() or lecturers.first()
+    offs = (CourseOffering.objects.filter(lecturer=lecturer, academic_session=settings.MIU_SESSION)
+            .select_related("course").order_by("course__course_code"))
+    rows = load_rows(offs)
+    totals = {
+        "courses": len(rows),
+        "units": sum(r["off"].course.credit_units for r in rows),
+        "students": sum(r["students"] for r in rows),
+        "weekly_hours": round(sum(r["weekly_hours"] for r in rows), 1),
+        "left": sum(r["left"] for r in rows),
+    }
+    return render(request, "academics/teaching_load.html", {
+        "lecturer": lecturer, "rows": rows, "totals": totals,
+        "lecturers": lecturers if request.user.is_faculty_admin else None,
+    })
+
+
+# ---------------------------------------------------------------- course assignment (admin office)
+@role_required("admin")
+def course_assignment(request):
+    from accounts.models import Lecturer
+
+    lecturers = list(Lecturer.objects.select_related("user", "department"))
+    offs = (CourseOffering.objects.filter(academic_session=settings.MIU_SESSION)
+            .select_related("course__department", "lecturer__user").order_by("course__course_code"))
+    if request.method == "POST":
+        off = get_object_or_404(offs, pk=request.POST.get("offering") or 0)
+        new = next((l for l in lecturers if str(l.pk) == request.POST.get("lecturer")), None)
+        if new and new != off.lecturer:
+            old = off.lecturer
+            off.lecturer = new
+            off.save(update_fields=["lecturer"])
+            NotificationService.notify([new.user], Notification.Kind.ANNOUNCEMENT,
+                                       f"You now teach {off.code} {off.course.title} this session.",
+                                       reverse("academics:teaching_load"))
+            NotificationService.notify([old.user], Notification.Kind.ANNOUNCEMENT,
+                                       f"{off.code} {off.course.title} has moved to {new.user.full_name}.",
+                                       reverse("academics:teaching_load"))
+            messages.success(request, f"{off.code} is now taught by {new.user.full_name}. Both lecturers were told.")
+        return redirect("academics:assign")
+    load = {l.pk: {"lecturer": l, "courses": 0, "units": 0} for l in lecturers}
+    for off in offs:
+        load[off.lecturer_id]["courses"] += 1
+        load[off.lecturer_id]["units"] += off.course.credit_units
+    return render(request, "academics/assign.html", {
+        "offs": offs, "lecturers": lecturers,
+        "load": sorted(load.values(), key=lambda r: (-r["units"], r["lecturer"].user.full_name)),
+    })

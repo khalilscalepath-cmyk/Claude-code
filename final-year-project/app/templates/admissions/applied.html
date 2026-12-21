@@ -1,0 +1,33 @@
+{% extends "public_base.html" %}
+{% load ui %}
+{% block title %}Application received{% endblock %}
+{% block hero %}{% include "admissions/_hero.html" with eyebrow="Application received" title="Thank you. Your application is in." %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-[40rem]">
+  <section class="panel overflow-hidden">
+    <div class="bg-forest-50 px-6 py-6 text-center">
+      <p class="eyebrow">Your application number</p>
+      <p class="mt-2 font-mono text-[1.9rem] font-medium tracking-wide text-forest-900">{{ app.reference }}</p>
+      <p class="mt-1 text-sm text-ink-3">Write it down, or take a screenshot. You need it with your date of birth to check your status.</p>
+    </div>
+    <dl class="grid grid-cols-2 gap-px bg-rule text-sm">
+      <div class="bg-sheet px-5 py-3"><dt class="eyebrow">Name</dt><dd class="mt-1">{{ app.full_name }}</dd></div>
+      <div class="bg-sheet px-5 py-3"><dt class="eyebrow">Programme</dt><dd class="mt-1">{{ app.programme }}</dd></div>
+      <div class="bg-sheet px-5 py-3"><dt class="eyebrow">Documents</dt><dd class="mt-1">{{ app.documents.count }} uploaded</dd></div>
+      <div class="bg-sheet px-5 py-3"><dt class="eyebrow">Received</dt><dd class="mt-1">{{ app.created_at|date:"j F Y, H:i" }}</dd></div>
+    </dl>
+    {% if app.missing_documents %}
+    <div class="border-t border-rule px-6 py-4 text-sm">
+      <p class="font-medium text-ochre-700">Still to upload</p>
+      <ul class="mt-1 list-disc pl-5 text-ink-2">{% for d in app.missing_documents %}<li>{{ d }}</li>{% endfor %}</ul>
+      <p class="mt-2 text-ink-3">You can add these from the status page whenever you have them.</p>
+    </div>
+    {% endif %}
+    <div class="flex flex-wrap gap-2 border-t border-rule bg-sheet-2 px-6 py-4">
+      <a class="btn btn-primary" href="{% url 'admissions:status' %}?reference={{ app.reference }}&date_of_birth={{ app.date_of_birth|date:'Y-m-d' }}">{% icon "eye" 16 %} See my status</a>
+      <a class="btn btn-secondary" href="{% url 'admissions:visit' %}">{% icon "calendar-check" 16 %} Book a campus visit</a>
+    </div>
+  </section>
+  <p class="mt-4 text-center text-sm text-ink-3">Demo mode: in the live system a copy of this goes to {{ app.email }}.</p>
+</div>
+{% endblock %}

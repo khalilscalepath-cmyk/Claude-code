@@ -1,0 +1,69 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Fee reminders{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div class="min-w-0">
+    <p class="eyebrow">Bursary · automatic</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">Fee reminders</h1>
+    <p class="mt-1 max-w-[44rem] text-ink-2">Nobody has to set these up. Every student who still owes gets a short, polite reminder at each point below, worded for their own balance{% if ai_on %} by Claude{% endif %}.</p>
+  </div>
+  <form method="post">{% csrf_token %}<button class="btn btn-primary">{% icon "send" 15 %} Run now (demo)</button></form>
+</div>
+
+<p class="mt-5 flex items-start gap-2.5 rounded-lg border border-ochre-200 bg-ochre-100/60 px-4 py-3 text-sm text-ochre-700">{% icon "circle-alert" 16 "mt-0.5 shrink-0" %}<span><strong class="font-medium">Demo mode.</strong> Reminders go to students' notifications inside MIU Connect only. No e-mail or SMS is sent. In the pilot the same reminders can go by SMS through the faculty's provider.</span></p>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">What students will get next</h2><span class="eyebrow">{{ owing|length }} owe {{ owed|short_naira }}</span></div>
+      <ul class="rows">
+        {% for p in previews %}
+        <li class="flex gap-3 px-4 py-3.5">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest-50 font-mono text-[0.7rem] text-forest-700">{{ p.a.student.user.initials }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="flex flex-wrap items-center gap-x-2 text-sm"><span class="font-medium">{{ p.a.student.user.full_name }}</span><span class="code text-xs text-ink-3">{{ p.a.student.matric_no }}</span>
+              {% if p.a.state == "part" %}<span class="tag tag-soon">Part-paid</span>{% else %}<span class="tag tag-late">Not paid</span>{% endif %}</p>
+            <p class="mt-1.5 rounded-md rounded-tl-none bg-sheet-2 px-3 py-2 text-sm leading-relaxed text-ink">{{ p.text }}</p>
+          </div>
+        </li>
+        {% empty %}
+        <li>{% empty_state "circle-check" "Everyone has paid" "There is nobody to remind." %}</li>
+        {% endfor %}
+      </ul>
+      {% if owing|length > previews|length %}<p class="border-t border-rule px-4 py-2.5 text-xs text-ink-3">And {{ owing|length|add:"-4" }} more, each with their own figures.</p>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Sent so far</h2></div>
+      <table class="ledger w-full">
+        <thead><tr><th>Reminder</th><th>Sent</th><th class="num">Students</th><th class="num">Read</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+          <tr><td>{{ h.words|capfirst }}</td><td class="text-sm text-ink-2">{{ h.at|date:"D j M, H:i" }}</td><td class="num">{{ h.sent }}</td><td class="num">{{ h.read }}</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-sm text-ink-2">None yet. The first goes out {{ rule_before.0 }} days before the deadline.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <aside class="panel lg:sticky lg:top-6">
+    <div class="panel-head"><h2 class="panel-title">Schedule</h2></div>
+    <div class="panel-body">
+      <p class="text-sm text-ink-2">Fee deadline</p>
+      <p class="font-display text-2xl font-semibold text-forest-950">{{ deadline|date:"l j F" }}</p>
+      <p class="mt-1 text-xs text-ink-3">Before it: {% for d in rule_before %}{{ d }}{% if not forloop.last %}, {% endif %}{% endfor %} days ahead and on the day. After it: every {{ rule_after }} days until the balance is cleared.</p>
+      <ol class="mt-4 space-y-0">
+        {% for day, words in upcoming %}
+        <li class="relative flex gap-3 pb-4 last:pb-0">
+          {% if not forloop.last %}<span class="absolute left-[0.4rem] top-4 h-full w-px bg-rule"></span>{% endif %}
+          <span class="relative mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 {% if forloop.first %}border-forest-600 bg-forest-50{% else %}border-rule bg-sheet{% endif %}"></span>
+          <div><p class="text-sm font-medium">{{ day|date:"D j M" }}</p><p class="text-xs text-ink-3">{{ words|capfirst }}</p></div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    <p class="border-t border-rule px-4 py-3 text-xs text-ink-3">The scheduler (run_jobs) checks this every morning. A student who pays stops getting reminders at once.</p>
+  </aside>
+</div>
+{% endblock %}

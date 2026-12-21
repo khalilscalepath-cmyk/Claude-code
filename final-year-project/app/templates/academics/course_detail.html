@@ -103,7 +103,7 @@
         <li class="px-4 py-3">
           <div class="flex items-center justify-between gap-2">
             <p class="text-sm font-medium {% if c.status == 'cancelled' %}text-ink-3 line-through{% endif %}">{{ c.starts_at|date:"D j M, H:i" }}</p>
-            {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>{% elif c.mode == "online" %}<span class="tag tag-online">Online</span>{% else %}<span class="tag tag-neutral">{{ c.venue }}</span>{% endif %}
+            {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>{% elif c.mode == "online" %}<a class="tag tag-online" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 11 %} Join on {{ c.meeting_link|platform }}</a>{% else %}<span class="tag tag-neutral">{{ c.venue }}</span>{% endif %}
           </div>
           {% if user.is_lecturer and c.status != "cancelled" %}
           <a class="mt-1 inline-block text-xs text-forest-700 hover:underline" href="{% url 'academics:class_change' c.pk %}">Change venue, mode or cancel</a>

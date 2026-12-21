@@ -1,0 +1,1 @@
+{% load ui %}{% with key=url|platform_key %}<span class="pmark {% if key != 'zoom' %}pmark-{{ key }}{% endif %}" title="{{ url|platform }}">{% if key == "zoom" %}Zm{% elif key == "meet" %}GM{% elif key == "teams" %}MT{% elif key == "jitsi" %}Ji{% else %}{% icon "video" 14 %}{% endif %}</span>{% endwith %}

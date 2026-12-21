@@ -1,0 +1,94 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Admissions" title="Applications, visits and referrals" sub="Everything that comes in from the public pages: no login needed for applicants, parents or the people who refer them." %}
+
+<div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+  {% for n, label, tone in stat_cards %}
+  <div class="panel px-4 py-3"><p class="font-display text-2xl font-semibold {% if tone == 'soon' %}text-ochre-700{% elif tone == 'ok' %}text-forest-700{% else %}text-forest-950{% endif %}">{{ n }}</p><p class="text-xs text-ink-3">{{ label }}</p></div>
+  {% endfor %}
+</div>
+
+<nav class="tabs mt-7">
+  <a class="tab" href="?tab=applications" {% if tab == "applications" %}aria-current="page"{% endif %}>Applications<span class="count">{{ counts.applications }}</span></a>
+  <a class="tab" href="?tab=visits" {% if tab == "visits" %}aria-current="page"{% endif %}>Visits<span class="count">{{ counts.visits }}</span></a>
+  <a class="tab" href="?tab=referrals" {% if tab == "referrals" %}aria-current="page"{% endif %}>Referrals<span class="count">{{ counts.referrals }}</span></a>
+  <a class="tab" href="{% url 'services:leads' %}">Enquiries from the advisor {% icon "arrow-up-right" 13 "inline" %}</a>
+</nav>
+
+{% if tab == "applications" %}
+<div class="mt-4 flex flex-wrap gap-1.5">
+  <a href="?tab=applications" class="tag {% if not status_filter %}tag-ok{% else %}tag-neutral{% endif %}">All</a>
+  {% for v, l in statuses %}<a href="?tab=applications&status={{ v }}" class="tag {% if status_filter == v %}tag-ok{% else %}tag-neutral{% endif %}">{{ l }}</a>{% endfor %}
+</div>
+<section class="panel mt-4 overflow-x-auto">
+  <table class="ledger w-full">
+    <thead><tr><th>Number</th><th>Applicant</th><th>Programme</th><th class="num">UTME</th><th>Documents</th><th>Referred by</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for a in apps %}
+      <tr class="cursor-pointer hover:bg-sheet-2" onclick="location='{% url 'admissions:application' a.pk %}'">
+        <td class="code text-xs"><a href="{% url 'admissions:application' a.pk %}">{{ a.reference }}</a></td>
+        <td><p class="font-medium">{{ a.full_name }}</p><p class="text-xs text-ink-3">{{ a.created_at|naturaltime }}</p></td>
+        <td class="text-sm">{{ a.programme|cut:"B.Sc. " }}</td>
+        <td class="num">{{ a.jamb_score|default:"–" }}</td>
+        <td>{% with m=a.missing_documents|length %}{% if m %}<span class="tag tag-soon">{{ m }} missing</span>{% else %}<span class="tag tag-ok">{% icon "check" 12 "inline" %} complete</span>{% endif %}{% endwith %}</td>
+        <td class="text-sm">{% if a.referred_by %}{{ a.referred_by.full_name }}{% elif a.referral %}{{ a.referral.referrer_name }}{% else %}<span class="text-ink-3">–</span>{% endif %}</td>
+        <td><span class="tag {% if a.status == 'offer' %}tag-ok{% elif a.status == 'documents' %}tag-soon{% elif a.status == 'declined' %}tag-late{% elif a.status == 'review' %}tag-online{% else %}tag-neutral{% endif %}">{{ a.get_status_display }}</span></td>
+      </tr>
+      {% empty %}<tr><td colspan="7">{% empty_state "file-check" "No applications here" "They appear as soon as someone applies on the public page." %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% elif tab == "visits" %}
+<section class="panel mt-5">
+  <ul class="rows">
+    {% for b in visits %}
+    <li class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 px-4 py-3">
+      <div class="text-center"><p class="font-mono text-[0.65rem] uppercase text-ink-3">{{ b.starts_at|date:"D" }}</p><p class="font-display text-xl font-semibold text-forest-900">{{ b.starts_at|date:"j" }}</p><p class="text-xs text-ink-3">{{ b.starts_at|time:"H:i" }}</p></div>
+      <div class="min-w-0">
+        <p class="font-medium">{{ b.name }} <span class="ml-1 tag {% if b.kind == 'tour' %}tag-online{% else %}tag-neutral{% endif %}">{{ b.get_kind_display }}</span></p>
+        <p class="text-sm text-ink-2">{{ b.phone }}{% if b.kind == "tour" %} · {{ b.party_size }} {{ b.party_size|pluralize:"person,people" }}{% endif %}{% if b.programme %} · {{ b.programme|cut:"B.Sc. " }}{% endif %}</p>
+        {% if b.note %}<p class="mt-0.5 truncate text-xs text-ink-3">{{ b.note }}</p>{% endif %}
+      </div>
+      <form method="post" action="{% url 'admissions:visit_status' b.pk %}" class="flex items-center gap-2">{% csrf_token %}
+        {% if b.status == "booked" %}
+        <button name="status" value="attended" class="btn btn-secondary btn-sm">{% icon "check" 14 %} Attended</button>
+        <button name="status" value="cancelled" class="btn btn-sm text-ink-3 hover:text-brick-700">Cancel</button>
+        {% else %}<span class="tag {% if b.status == 'attended' %}tag-ok{% else %}tag-late{% endif %}">{{ b.get_status_display }}</span>{% endif %}
+      </form>
+    </li>
+    {% empty %}<li>{% empty_state "calendar-check" "No visits booked" "Bookings from the public page show here, soonest first." %}</li>{% endfor %}
+  </ul>
+</section>
+
+{% else %}
+<div class="mt-5 grid gap-6 lg:grid-cols-[1fr_18rem] lg:items-start">
+  <section class="panel">
+    <ul class="rows">
+      {% for r in referrals %}
+      <li class="flex flex-wrap items-center gap-4 px-4 py-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm"><span class="font-medium">{{ r.referrer_name }}</span>{% if r.referrer_user %} <span class="tag tag-ok">student</span>{% endif %} <span class="text-ink-3">recommended</span> <span class="font-medium">{{ r.friend_name }}</span></p>
+          <p class="text-xs text-ink-3">{{ r.get_relationship_display }} · {{ r.friend_phone }}{% if r.programme %} · {{ r.programme|cut:"B.Sc. " }}{% endif %} · {{ r.created_at|naturaltime }}</p>
+          {% for a in r.applications.all %}<a class="mt-1 inline-flex items-center gap-1 text-xs text-forest-700 hover:underline" href="{% url 'admissions:application' a.pk %}">{% icon "file-check" 13 %} Applied: {{ a.reference }}</a>{% endfor %}
+        </div>
+        <form method="post" action="{% url 'admissions:referral_status' r.pk %}" class="flex items-center gap-2">{% csrf_token %}
+          {% if r.status == "new" %}<button name="status" value="contacted" class="btn btn-secondary btn-sm">{% icon "phone" 14 %} Mark called</button>
+          {% else %}<span class="tag {% if r.status == 'applied' %}tag-ok{% else %}tag-online{% endif %}">{{ r.get_status_display }}</span>{% endif %}
+        </form>
+      </li>
+      {% empty %}<li>{% empty_state "user-plus" "No referrals yet" %}</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Top student referrers</h2></div>
+    <ul class="rows text-sm">
+      {% for t in top_referrers %}<li class="flex items-center justify-between px-4 py-2.5"><span>{{ t.referrer_user__full_name }}</span><span class="font-mono text-ink-3">{{ t.n }}</span></li>
+      {% empty %}<li class="px-4 py-3 text-ink-3">No student referrals yet.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

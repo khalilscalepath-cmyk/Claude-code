@@ -1,0 +1,54 @@
+{% extends "public_base.html" %}
+{% load ui %}
+{% block title %}Book a visit{% endblock %}
+{% block hero %}{% include "admissions/_hero.html" with eyebrow="Visit the faculty" title="Come and see the Faculty of Computing" sub="Walk through the labs and lecture rooms with a student guide, or sit down with Admissions to talk through entry requirements and fees." %}{% endblock %}
+{% block content %}
+<form method="post" class="panel" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="grid gap-px border-b border-rule bg-rule sm:grid-cols-2">
+    {% for value, label in kinds %}
+    <a href="?kind={{ value }}" class="flex items-start gap-3 bg-sheet px-5 py-4 {% if kind == value %}!bg-forest-50 shadow-[inset_0_-3px_0_var(--color-forest-700)]{% else %}hover:bg-sheet-2{% endif %}">
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg {% if kind == value %}bg-forest-800 text-sheet{% else %}bg-forest-50 text-forest-700{% endif %}">{% if value == "tour" %}{% icon "school" 17 %}{% else %}{% icon "message-circle-question" 17 %}{% endif %}</span>
+      <span><span class="block font-medium text-ink">{{ label }}</span>
+        <span class="block text-sm text-ink-3">{% if value == "tour" %}About an hour, groups of up to 12. Weekdays at 10:00 and 14:00.{% else %}30 minutes with an admissions officer, one family at a time.{% endif %}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="form-section">
+    <div><p class="form-step">Step 1</p><p class="form-title">Pick a time</p><p class="form-help">Times are Nigerian time (WAT). Greyed-out times are full.</p>
+      {% for e in form.slot.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+    <div class="space-y-3">
+      {% for day, row in days %}
+      <div class="grid grid-cols-[6.5rem_1fr] items-center gap-3">
+        <p class="text-sm"><span class="font-medium text-ink">{{ day|date:"D j" }}</span> <span class="text-ink-3">{{ day|date:"M" }}</span></p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {% for s in row %}
+          <label>
+            <input type="radio" name="slot" value="{{ s.key }}" class="peer sr-only" {% if not s.left %}disabled{% endif %} {% if chosen == s.key %}checked{% endif %}>
+            <span class="slot"><span class="slot-time block">{{ s.starts_at|time:"H:i" }}</span><span class="slot-left block">{% if s.left %}{% if kind == "tour" %}{{ s.left }} places{% else %}free{% endif %}{% else %}full{% endif %}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div><p class="form-step">Step 2</p><p class="form-title">Your details</p><p class="form-help">Admissions sends a reminder the day before.</p></div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% field form.name %}
+      {% field form.phone "Phone number" %}
+      {% field form.email "E-mail" %}
+      {% if kind == "tour" %}{% field form.party_size %}{% else %}<input type="hidden" name="party_size" value="1">{% endif %}
+      <div class="sm:col-span-2">{% field form.programme %}</div>
+      <div class="sm:col-span-2">{% field form.note %}</div>
+    </div>
+  </div>
+  <div class="flex justify-end border-t border-rule bg-sheet-2 px-6 py-4">
+    <button class="btn btn-primary !h-11">{% icon "calendar-check" 16 %} Book this time</button>
+  </div>
+</form>
+{% endblock %}

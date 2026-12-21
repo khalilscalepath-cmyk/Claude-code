@@ -1,0 +1,17 @@
+{% load static ui %}
+<header class="mx-auto max-w-[72rem] px-5">
+  <div class="flex h-16 items-center justify-between gap-4">
+    <a href="{% url 'ai:visit' %}" class="flex items-center gap-2.5">
+      <img src="{% static 'img/mark.svg' %}" alt="" width="32" height="32">
+      <span class="leading-tight"><span class="block whitespace-nowrap font-display text-[1.08rem] font-semibold text-sheet">Faculty of Computing</span>
+        <span class="hidden font-mono text-[0.6rem] uppercase tracking-[0.12em] text-forest-200/75 sm:block">Mewar International University, Nigeria</span></span>
+    </a>
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Public">
+      {% for label, name in public_nav %}<a href="{% url name %}" class="public-link" {% if request.resolver_match.view_name == name %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    <a class="btn btn-sm border-forest-600 bg-transparent text-sheet hover:bg-forest-800" href="{% url 'accounts:login' %}">{% icon "lock" 14 %} <span class="sm:hidden">Sign in</span><span class="hidden sm:inline">Students and staff</span></a>
+  </div>
+  <nav class="-mx-5 flex gap-1 overflow-x-auto px-4 pb-2 lg:hidden" aria-label="Public">
+    {% for label, name in public_nav %}<a href="{% url name %}" class="public-link shrink-0" {% if request.resolver_match.view_name == name %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+</header>

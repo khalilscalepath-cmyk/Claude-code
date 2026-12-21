@@ -34,7 +34,7 @@
         <p class="truncate text-xs text-ink-2">{{ c.offering.course.title }}</p>
         <div class="mt-1.5 flex flex-wrap gap-1">
           {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>
-          {% elif c.mode == "online" %}<a class="tag tag-online" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 11 %} Join</a>
+          {% elif c.mode == "online" %}<a class="tag tag-online" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 11 %} Join on {{ c.meeting_link|platform }}</a>
           {% else %}<span class="tag tag-neutral">{{ c.venue }}</span>{% endif %}
           {% if c.status == "moved" %}<span class="tag tag-soon">Changed</span>{% endif %}
         </div>

@@ -1,0 +1,1 @@
+{% load ui %}{# include with c=<ClassSession> size="sm" #}{% with key=c.meeting_link|platform_key %}<a class="btn {% if size == 'lg' %}btn-primary{% else %}btn-secondary btn-sm{% endif %}" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 15 %} Join on {{ c.meeting_link|platform }}</a>{% endwith %}

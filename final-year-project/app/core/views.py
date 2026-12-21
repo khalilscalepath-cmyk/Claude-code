@@ -38,9 +38,21 @@ def home(request):
     return render(request, template, ctx)
 
 
+def _live_class(offs):
+    """An online class on now, or starting in the next ten minutes."""
+    now = timezone.now()
+    return (ClassSession.objects.filter(offering__in=offs, mode="online", starts_at__lte=now + timedelta(minutes=10),
+                                        ends_at__gte=now).exclude(status="cancelled")
+            .select_related("offering__course", "offering__lecturer__user").order_by("starts_at").first())
+
+
 def _next_classes(offs, n=4):
     return (ClassSession.objects.filter(offering__in=offs, ends_at__gte=timezone.now())
             .select_related("offering__course").order_by("starts_at")[:n])
+
+
+from admissions.models import Application, Referral  # noqa: E402
+from admissions.referrals import code_for  # noqa: E402
 
 
 def student_home(request):
@@ -87,7 +99,9 @@ def student_home(request):
         "hero": hero,
         "due": due, "standings": stand, "below": [s for s in stand if s.flag != "clear" and s.attendance_percent is not None and s.attendance_percent < 75],
         "fees": fees, "news": news, "meeting": meeting, "next_classes": _next_classes(offs),
-        "open_tickets": open_tickets,
+        "open_tickets": open_tickets, "live": _live_class(offs), "ref_code": code_for(user),
+        "ref_link": request.build_absolute_uri(reverse("admissions:apply") + f"?ref={code_for(user)}"),
+        "ref_count": Application.objects.filter(referred_by=user).count() + Referral.objects.filter(referrer_user=user).count(),
     }
 
 
@@ -131,7 +145,7 @@ def lecturer_home(request):
     return "core/home_lecturer.html", {
         "hero": hero,
         "today_classes": today, "courses": courses, "red": red, "amber": amber, "to_grade": to_grade,
-        "meetings": meetings, "next_classes": _next_classes(offs, 3),
+        "meetings": meetings, "next_classes": _next_classes(offs, 3), "live": _live_class(offs),
         "students_total": sum(c["students"] for c in courses),
     }
 
