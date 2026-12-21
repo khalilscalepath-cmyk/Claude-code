@@ -105,7 +105,10 @@ def _decorate(convs, user):
     out = []
     for c in convs:
         last = c.messages.select_related("sender").last()
-        out.append({"c": c, "title": c.title_for(user), "last": last})
+        other = None
+        if c.kind == Conversation.Kind.DIRECT:
+            other = next((m for m in c.members.all() if m.pk != user.pk), None)
+        out.append({"c": c, "title": c.title_for(user), "last": last, "other": other})
     return out
 
 

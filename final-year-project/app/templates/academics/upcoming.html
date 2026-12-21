@@ -4,7 +4,7 @@
 {% block content %}
 {% include "partials/page_head.html" with eyebrow="Upcoming" title="What's due, and when" sub="Every assignment across your courses, nearest first. You get a reminder four days before, one day before and on the day, until you submit." %}
 
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
   <section class="panel min-w-0">
     <div class="panel-head"><h2 class="panel-title">To hand in</h2><span class="eyebrow">{{ pending|length }} open</span></div>
     {% if pending %}

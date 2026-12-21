@@ -11,7 +11,7 @@
     {% if not mine %}<span class="tag {% if tone == 'late' %}tag-late{% elif tone == 'soon' %}tag-soon{% else %}tag-neutral{% endif %}">{{ a.due_at|days_left }}</span>{% endif %}
   </div>
 </div>
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
   <section class="panel">
     <div class="panel-head"><h2 class="panel-title">Instructions</h2><span class="text-xs text-ink-3">{{ a.offering.lecturer.user.full_name }}</span></div>
     <div class="panel-body prose-miu leading-relaxed">{{ a.instructions|linebreaks }}</div>

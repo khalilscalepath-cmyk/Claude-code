@@ -6,7 +6,7 @@
   <div>
     <p class="eyebrow">{{ today|date:"l j F" }}</p>
     <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.full_name }}</h1>
-    <p class="mt-1 text-ink-2">{{ courses|length }} courses this semester, {{ students_total }} enrolments{% if red or amber %}, and {{ red|add:amber }} student{{ red|add:amber|pluralize }} flagged for attention{% endif %}.</p>
+    <p class="mt-1 text-ink-2">{{ courses|length }} course{{ courses|length|pluralize }} this semester, {{ students_total }} enrolments{% if red or amber %}, and {{ red|add:amber }} student{{ red|add:amber|pluralize }} flagged for attention{% endif %}.</p>
   </div>
   <div class="flex gap-2">
     <a class="btn btn-secondary" href="{% url 'comms:announcements' %}">{% icon "megaphone" 16 %} Post a notice</a>

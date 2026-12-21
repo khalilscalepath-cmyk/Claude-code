@@ -7,7 +7,7 @@
   <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ s.user.full_name }}</h1>
   <p class="mt-1 text-ink-2">{{ s.level }} level · {{ s.department.name }} · balance <span class="font-mono {% if st.balance > 0 %}text-brick-700{% else %}text-forest-700{% endif %}">{{ st.balance|naira }}</span></p>
 </div>
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
   <section class="panel overflow-x-auto">
     <table class="ledger">
       <thead><tr><th>Date</th><th>Item</th><th>Reference</th><th class="num">Charge</th><th class="num">Payment</th></tr></thead>

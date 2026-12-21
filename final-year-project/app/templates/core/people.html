@@ -7,10 +7,10 @@
     <p class="mt-1 max-w-[46rem] text-ink-2">MIU Connect stands apart from the University portal. Students, lecturers and staff come in through one CSV import, which could later read from the portal directly.</p></div>
   <a class="btn btn-secondary" href="{% url 'admin:index' %}">{% icon "settings-2" 16 %} Full data admin</a>
 </div>
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
   <div class="space-y-6 min-w-0">
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {% for role, n in counts.items %}<div class="panel p-3.5"><p class="eyebrow">{{ role }}{{ n|pluralize }}</p><p class="font-display text-2xl font-semibold text-forest-900">{{ n }}</p></div>{% endfor %}
+      {% for role, n in counts.items %}<div class="panel p-3.5"><p class="eyebrow">{% if role == "staff" %}Office staff{% else %}{{ role }}{{ n|pluralize }}{% endif %}</p><p class="font-display text-2xl font-semibold text-forest-900">{{ n }}</p></div>{% endfor %}
     </div>
     <section class="panel overflow-x-auto">
       <div class="panel-head"><h2 class="panel-title">Lecturers</h2></div>
@@ -30,7 +30,7 @@
     <div class="panel-head"><h2 class="panel-title">Import from CSV</h2></div>
     <div class="panel-body space-y-3 text-sm">
       <p class="text-ink-2">One row per person, with these columns:</p>
-      <pre class="overflow-x-auto rounded border border-rule bg-sheet-2 p-2 font-mono text-[0.72rem]">role,full_name,email,number,department,level
+      <pre class="overflow-x-auto whitespace-pre-wrap break-all rounded border border-rule bg-sheet-2 p-2 font-mono text-[0.72rem]">role,full_name,email,number,department,level
 student,Ada Obi,ada.obi@students.miu.edu.ng,MIU/24/CMP/SEN/201,Software Engineering,300
 lecturer,Dr. Kemi Lawal,k.lawal@miu.edu.ng,MIU/STF/CMP/040,Computer Science,</pre>
       <p class="text-ink-3">Rows already in the system are skipped. New people set their password on first sign-in.</p>

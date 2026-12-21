@@ -15,7 +15,7 @@
     {% else %}<button name="action" value="reopen" class="btn btn-secondary">Reopen</button>{% endif %}
   </form>
 </div>
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_19rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_19rem] lg:items-start">
   <div class="min-w-0">
     {% include "services/_thread.html" %}
     {% if t.status != "resolved" %}

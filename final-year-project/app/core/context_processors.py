@@ -71,6 +71,12 @@ def navigation(request):
         href = _href(url_name)
         current = bool(href) and (path == href if href == "/" else path.startswith(href))
         items.append({"label": label, "icon": icon_name, "href": href, "current": current})
+    # Only the most specific match is current, so /crm/leads/ does not also light up /crm/.
+    matches = [i for i in items if i["current"]]
+    if len(matches) > 1:
+        best = max(matches, key=lambda i: len(i["href"]))
+        for i in matches:
+            i["current"] = i is best
     if user.is_office_staff:
         office = user.office_staff.office.name
         hide = set()

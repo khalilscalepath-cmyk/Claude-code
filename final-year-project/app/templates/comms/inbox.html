@@ -14,8 +14,8 @@
       {% for item in convs %}
       <li>
         <a href="{% url 'comms:conversation' item.c.pk %}" class="flex gap-2.5 border-b border-rule px-3.5 py-3 hover:bg-sheet-2 {% if active and item.c.pk == active.pk %}bg-forest-50 shadow-[inset_3px_0_0_var(--color-forest-700)]{% endif %}">
-          {% if item.c.kind == "channel" %}<span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-forest-800 font-mono text-[0.6rem] text-sheet">{{ item.c.offering.course.course_code|cut:" " }}</span>
-          {% else %}<span class="avatar">{{ item.title|slice:":1" }}</span>{% endif %}
+          {% if item.c.kind == "channel" %}{% with code=item.c.offering.course.course_code %}<span class="flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-md bg-forest-800 font-mono leading-none text-sheet"><span class="text-[0.5rem] tracking-wider text-forest-200">{{ code|slice:":3" }}</span><span class="mt-0.5 text-[0.7rem] font-medium">{{ code|slice:"-3:" }}</span></span>{% endwith %}
+          {% else %}<span class="avatar">{% if item.other %}{{ item.other.initials }}{% else %}{{ item.title|slice:":1" }}{% endif %}</span>{% endif %}
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-medium">{{ item.title }}</span>
             <span class="block truncate text-xs text-ink-3">{% if item.last %}{{ item.last.sender.first_name }}: {{ item.last.body }}{% else %}No messages yet{% endif %}</span>

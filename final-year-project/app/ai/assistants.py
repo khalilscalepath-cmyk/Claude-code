@@ -75,20 +75,25 @@ def model_enabled():
 
 
 # ---------------------------------------------------------------- helpers
-def excerpt(text, question, words=55):
-    """The part of a passage that best matches the question, about `words` long."""
-    q = set(tokens(question))
-    parts = text.split()
-    if len(parts) <= words:
+def excerpt(text, question, words=75):
+    """The run of whole sentences that best matches the question, about `words` long."""
+    sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
+    if len(text.split()) <= words or len(sentences) < 2:
         return text
-    best, best_i = -1, 0
-    for i in range(0, len(parts) - words + 1, 5):
-        window = tokens(" ".join(parts[i : i + words]))
-        score = sum(1 for w in window if w in q)
+    q = set(tokens(question))
+    best, best_run = -1, sentences[:1]
+    for start in range(len(sentences)):
+        run, length = [], 0
+        for sent in sentences[start:]:
+            if run and length + len(sent.split()) > words:
+                break
+            run.append(sent); length += len(sent.split())
+        score = sum(1 for w in tokens(" ".join(run)) if w in q)
         if score > best:
-            best, best_i = score, i
-    out = " ".join(parts[best_i : best_i + words])
-    return ("... " if best_i else "") + out + (" ..." if best_i + words < len(parts) else "")
+            best, best_run = score, run
+    first = sentences.index(best_run[0])
+    last = first + len(best_run)
+    return ("... " if first else "") + " ".join(best_run) + (" ..." if last < len(sentences) else "")
 
 
 def best_sentences(text, question, limit=2):
@@ -223,7 +228,7 @@ class StudyAssistant(AIAssistant):
         if assignment:
             lines.append("Before you write anything, can you explain the idea above in one sentence of your own?")
         elif key:
-            lines.append(f"Check yourself: how would you explain *{key}* to a classmate in two sentences?")
+            lines.append("Check yourself: can you explain this to a classmate in two sentences, without the notes open?")
         return "\n\n".join(lines)
 
     # Practice quizzes (Roediger & Karpicke, 2006)

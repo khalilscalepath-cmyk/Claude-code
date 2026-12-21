@@ -101,7 +101,12 @@ class RetrievalService:
             chunks = chunks.filter(document__source_type=source_type)
         if source_type == Document.SourceType.KNOWLEDGE_BASE:
             chunks = chunks.filter(document__approved_by__isnull=False)
-        scored = [(cosine(q, c.embedding), c) for c in chunks]
+        # A question that names a document's topic ("levels of testing") should lead with that document.
+        qt = set(tokens(question))
+        def score(c):
+            overlap = len(qt & set(tokens(c.document.title))) / max(1, len(qt))
+            return cosine(q, c.embedding) + 0.2 * overlap
+        scored = [(score(c), c) for c in chunks]
         scored = [s for s in scored if s[0] >= min_score]
         scored.sort(key=lambda s: s[0], reverse=True)
         return [{"score": round(s, 3), "chunk": c, "document": c.document} for s, c in scored[:k]]

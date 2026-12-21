@@ -118,6 +118,8 @@
 
 /* ---------- Base ---------- */
 @layer base {
+  /* Grid children may shrink below their content, so long titles truncate instead of widening the page on phones. */
+  .grid > * { min-width: 0; }
   html {
     background: var(--color-paper);
     color: var(--color-ink);

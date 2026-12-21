@@ -3,7 +3,7 @@
 {% block title %}Knowledge base{% endblock %}
 {% block content %}
 {% include "partials/page_head.html" with eyebrow="Knowledge base" title="What the receptionist may say" sub="The AI receptionist on the public page answers only from approved articles. Anything else becomes a call-back ticket for your office." %}
-<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem]">
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
   <section class="panel min-w-0">
     <ul class="rows">
       {% for d in docs %}
