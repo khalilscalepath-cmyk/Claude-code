@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Faculty of Computing{% endblock %}
+{% block body %}
+<header class="border-b border-rule bg-sheet">
+  <div class="mx-auto flex h-16 max-w-[72rem] items-center justify-between px-5">
+    <a href="{% url 'ai:visit' %}" class="flex items-center gap-2.5">
+      <img src="{% static 'img/mark.svg' %}" alt="" width="30" height="30">
+      <span class="leading-tight"><span class="block font-display text-[1.05rem] font-semibold text-forest-950">Faculty of Computing</span>
+        <span class="block font-mono text-[0.6rem] uppercase tracking-[0.12em] text-ink-3">Mewar International University, Nigeria</span></span>
+    </a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'accounts:login' %}">Students and staff sign in</a>
+  </div>
+</header>
+
+<main class="mx-auto max-w-[72rem] px-5 pb-16">
+  <section class="grid gap-8 py-10 lg:grid-cols-[1fr_1fr] lg:items-end">
+    <div>
+      <p class="eyebrow">For parents, visitors and applicants</p>
+      <h1 class="mt-2 text-[2.2rem] leading-[1.12] sm:text-[2.6rem]">Ask us anything about the faculty, at any hour.</h1>
+    </div>
+    <p class="text-ink-2 lg:pb-1.5">The desk below answers from information our offices have approved: fees, entry requirements, dates and contacts. If it can't help, leave your number and the right office calls you back. It never gives out any student's records.</p>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+    <section class="panel flex min-h-[32rem] flex-col" aria-labelledby="desk-title">
+      <div class="panel-head">
+        <h2 id="desk-title" class="panel-title">Faculty desk</h2>
+        <span class="flex items-center gap-1.5 text-xs text-forest-700"><span class="h-2 w-2 rounded-full bg-forest-600"></span> Open now</span>
+      </div>
+      <div id="desk" class="flex-1 space-y-4 overflow-y-auto px-5 py-4" style="max-height: 30rem" aria-live="polite">
+        <div class="flex gap-3">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-forest-800 text-sheet">{% icon "building-2" 16 %}</span>
+          <div class="text-[0.95rem] text-ink">Good day. I can tell you about fees, admission requirements, the academic calendar, office hours and campus visits. What would you like to know?
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" data-ask class="rounded-md border border-rule bg-sheet-2 px-3 py-1.5 text-sm hover:border-forest-600">When do first semester exams start?</button>
+              <button type="button" data-ask class="rounded-md border border-rule bg-sheet-2 px-3 py-1.5 text-sm hover:border-forest-600">Can school fees be paid in instalments?</button>
+              <button type="button" data-ask class="rounded-md border border-rule bg-sheet-2 px-3 py-1.5 text-sm hover:border-forest-600">What are your office hours?</button>
+            </div>
+          </div>
+        </div>
+        {% for turn in history %}{% include "ai/_reception_turn.html" with index=forloop.counter0 %}{% endfor %}
+      </div>
+      <form id="desk-form" class="border-t border-rule p-3" hx-post="{% url 'ai:visit_ask' %}" hx-target="#desk" hx-swap="beforeend"
+            hx-on::after-request="this.reset(); const d=document.getElementById('desk'); d.scrollTop=d.scrollHeight; window.miuSpeakLast && window.miuSpeakLast()">
+        {% csrf_token %}
+        <div class="flex items-end gap-2">
+          <label class="sr-only" for="desk-q">Your question</label>
+          <textarea id="desk-q" name="question" rows="1" class="field min-h-10 flex-1 resize-none !py-2" placeholder="Type your question" required
+                    onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+          <button type="button" id="mic" class="btn btn-secondary !h-10 hidden" aria-label="Speak your question" title="Speak">{% icon "mic" 16 %}</button>
+          <button class="btn btn-primary !h-10">{% icon "send" 16 %}</button>
+        </div>
+        <label class="mt-2 flex items-center gap-2 px-1 text-xs text-ink-3"><input type="checkbox" id="read-aloud" class="accent-forest-700"> Read answers aloud</label>
+      </form>
+    </section>
+
+    <section id="advisor" class="panel" aria-labelledby="advisor-title">
+      <div class="panel-head"><h2 id="advisor-title" class="panel-title">Which programme suits you?</h2><span class="eyebrow">admissions advisor</span></div>
+      <form class="panel-body space-y-5" hx-post="{% url 'ai:advisor' %}" hx-target="#advice" hx-swap="innerHTML">
+        {% csrf_token %}
+        <fieldset>
+          <legend class="label">What do you enjoy?</legend>
+          <div class="flex flex-wrap gap-1.5">
+            {% for i in interests %}
+            <label class="cursor-pointer"><input type="checkbox" name="interests" value="{{ i }}" class="peer sr-only">
+              <span class="block rounded-full border border-rule bg-sheet px-3 py-1 text-sm peer-checked:border-forest-700 peer-checked:bg-forest-800 peer-checked:text-sheet peer-focus-visible:outline-2 peer-focus-visible:outline-ochre-500">{{ i|capfirst }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">O'Level subjects with a credit (C6 or better)</legend>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+            {% for s in subjects %}<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="credits" value="{{ s }}" class="accent-forest-700"> {{ s }}</label>{% endfor %}
+          </div>
+        </fieldset>
+        <div><label class="label" for="goal">What would you like to do after university? (optional)</label><input class="field" id="goal" name="goal" placeholder="For example: build mobile apps for small businesses"></div>
+        <button class="btn btn-primary">See my matches</button>
+      </form>
+      <div id="advice" class="border-t border-rule empty:hidden"></div>
+    </section>
+  </div>
+
+  <p class="mt-10 text-center text-xs text-ink-3">MIU Connect final year project demo. Fees, dates and requirements shown here are sample information, not official University figures.</p>
+</main>
+
+<script>
+(function () {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ask]");
+    if (!b) return;
+    const q = document.getElementById("desk-q");
+    q.value = b.textContent.trim();
+    q.form.requestSubmit();
+  });
+  // Voice: the browser's own speech recognition and speech synthesis (Web Speech API).
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = document.getElementById("mic");
+  if (Rec && mic) {
+    mic.classList.remove("hidden");
+    mic.addEventListener("click", () => {
+      const r = new Rec();
+      r.lang = "en-NG";
+      r.onresult = (ev) => { const q = document.getElementById("desk-q"); q.value = ev.results[0][0].transcript; q.form.requestSubmit(); };
+      mic.classList.add("!border-ochre-500");
+      r.onend = () => mic.classList.remove("!border-ochre-500");
+      r.start();
+    });
+  }
+  window.miuSpeakLast = function () {
+    if (!document.getElementById("read-aloud").checked || !("speechSynthesis" in window)) return;
+    const answers = document.querySelectorAll("[data-answer]");
+    const last = answers[answers.length - 1];
+    if (last) speechSynthesis.speak(new SpeechSynthesisUtterance(last.innerText));
+  };
+})();
+</script>
+{% endblock %}

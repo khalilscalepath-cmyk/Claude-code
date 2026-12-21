@@ -1,0 +1,57 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Early warning{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow">Early warning</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">Students who may need help</h1>
+    <p class="mt-1 max-w-[46rem] text-ink-2">Three signals per course: attendance below {{ rules.attendance_min_percent }}%, {{ rules.missed_assignments }} or more missed assignments, and a CA average below {{ rules.ca_pass_percent }}%. One signal is amber, two or more is red. You decide what to do.</p>
+  </div>
+  <form method="get" class="flex items-center gap-2">
+    <label class="sr-only" for="course">Course</label>
+    <select class="field !h-9 !w-auto" id="course" name="course" onchange="this.form.submit()">
+      <option value="">All courses</option>
+      {% for o in offerings %}<option value="{{ o.pk }}" {% if selected == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.code }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="mt-6 flex flex-wrap gap-3">
+  <div class="flex items-center gap-2 rounded-md border border-brick-100 bg-brick-100/40 px-3 py-2"><span class="font-display text-2xl font-semibold text-brick-700">{{ counts.red }}</span><span class="text-sm text-brick-700">red</span></div>
+  <div class="flex items-center gap-2 rounded-md border border-ochre-200 bg-ochre-100/50 px-3 py-2"><span class="font-display text-2xl font-semibold text-ochre-700">{{ counts.amber }}</span><span class="text-sm text-ochre-700">amber</span></div>
+</div>
+
+<div class="mt-6 space-y-6">
+  {% for g in groups %}
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title"><span class="code text-ink-3">{{ g.off.code }}</span> {{ g.off.course.title }}</h2>
+      <span class="eyebrow">{{ g.flagged|length }} of {{ g.total }} flagged</span>
+    </div>
+    {% if g.flagged %}
+    <div class="overflow-x-auto">
+    <table class="ledger">
+      <thead><tr><th>Flag</th><th>Student</th><th>Signals</th><th class="num">Attendance</th><th class="num">CA</th><th></th></tr></thead>
+      <tbody>
+      {% for s in g.flagged %}
+        <tr>
+          <td><span class="tag tag-{{ s.flag|flag_tone }}">{{ s.flag|capfirst }}</span></td>
+          <td><span class="block">{{ s.student.user.full_name }}</span><span class="code text-xs text-ink-3">{{ s.student.matric_no }}</span></td>
+          <td class="text-sm">{{ s.signals|join:" · " }}</td>
+          <td class="num {% if s.attendance_percent < rules.attendance_min_percent %}text-brick-700{% endif %}">{{ s.attendance_percent }}%</td>
+          <td class="num {% if s.ca_percent is not None and s.ca_percent < rules.ca_pass_percent %}text-brick-700{% endif %}">{% if s.ca_percent is not None %}{{ s.ca_percent }}%{% else %}–{% endif %}</td>
+          <td class="whitespace-nowrap text-right">
+            <a class="btn btn-quiet btn-sm" href="{% url 'comms:new_direct' s.student.user.pk %}">{% icon "messages-square" 14 %} Message</a>
+            <a class="btn btn-quiet btn-sm" href="{% url 'comms:meetings' %}?with={{ s.student.user.pk }}">{% icon "video" 14 %} Meet</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="panel-body text-ink-2">No one is flagged in this course.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

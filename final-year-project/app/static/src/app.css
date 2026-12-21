@@ -461,3 +461,21 @@
     padding: 0 0.25em;
   }
 }
+
+/* Timetable: one column per day on wide screens, a list on phones */
+@media (min-width: 768px) {
+  .tt-grid {
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  }
+}
+
+/* The bar under the QR code empties as the code's 15 seconds run out */
+@keyframes qr-drain {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+.qr-countdown {
+  animation-name: qr-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}

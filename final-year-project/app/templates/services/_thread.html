@@ -1,0 +1,12 @@
+{% load humanize %}
+<ol class="space-y-4">
+  {% for r in replies %}
+  <li class="flex gap-3">
+    <span class="avatar !h-8 !w-8 {% if not r.author %}!bg-dusk-100 !text-dusk-700{% elif r.author == t.raised_by %}{% else %}!bg-forest-100 !text-forest-800{% endif %}">{% if r.author %}{% if t.is_anonymous and r.author == t.raised_by and not student_view %}?{% else %}{{ r.author.initials }}{% endif %}{% else %}AI{% endif %}</span>
+    <div class="min-w-0 flex-1 rounded-md border border-rule {% if r.body|slice:':11' == '[Call note]' %}border-dashed bg-sheet-2{% else %}bg-sheet{% endif %} px-3.5 py-2.5">
+      <p class="text-xs text-ink-3"><span class="font-medium text-ink-2">{% if not r.author %}MIU Connect assistant{% elif r.author == t.raised_by %}{% if t.is_anonymous and not student_view %}Anonymous student{% else %}{{ r.author.full_name }}{% endif %}{% else %}{{ r.author.full_name }}, {{ t.office.name }}{% endif %}</span> · {{ r.created_at|date:"D j M, H:i" }}</p>
+      <p class="mt-1 text-sm leading-relaxed">{{ r.body|linebreaksbr }}</p>
+    </div>
+  </li>
+  {% endfor %}
+</ol>

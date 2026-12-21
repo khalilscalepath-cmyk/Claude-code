@@ -1,0 +1,42 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}{{ t.reference }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow"><a class="hover:underline" href="{% url 'services:crm' %}">CRM inbox</a> / <span class="code">{{ t.reference }}</span></p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ t.subject }}</h1>
+    <p class="mt-1 text-ink-2">{{ t.get_category_display }} · {{ t.office.name }}</p>
+  </div>
+  <form method="post" class="flex gap-2">{% csrf_token %}
+    {% if t.status != "resolved" %}
+      {% if t.assigned_to != user %}<button name="action" value="assign" class="btn btn-secondary">Assign to me</button>{% endif %}
+      <button name="action" value="resolve" class="btn btn-primary">{% icon "check" 15 %} Mark resolved</button>
+    {% else %}<button name="action" value="reopen" class="btn btn-secondary">Reopen</button>{% endif %}
+  </form>
+</div>
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_19rem]">
+  <div class="min-w-0">
+    {% include "services/_thread.html" %}
+    {% if t.status != "resolved" %}
+    <form method="post" class="panel mt-6">{% csrf_token %}
+      <textarea class="w-full resize-y rounded-t-lg bg-transparent px-4 py-3 text-sm outline-none" name="body" rows="4" placeholder="{% if t.raised_by %}Reply to {{ t.requester }}{% else %}Record what you said on the call{% endif %}" required></textarea>
+      <div class="flex justify-end gap-2 border-t border-rule px-3 py-2.5">
+        {% if not t.raised_by %}<button name="action" value="note" class="btn btn-primary btn-sm">{% icon "phone" 14 %} Save call note</button>
+        {% else %}<button name="action" value="note" class="btn btn-quiet btn-sm">Internal note</button><button name="action" value="reply" class="btn btn-primary btn-sm">{% icon "send" 14 %} Send reply</button>{% endif %}
+      </div>
+    </form>
+    {% endif %}
+  </div>
+  <aside class="panel h-fit">
+    <dl class="divide-y divide-rule text-sm">
+      <div class="px-4 py-3"><dt class="eyebrow">Status</dt><dd class="mt-1">{% if t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>{% elif t.escalated %}<span class="tag tag-late">Escalated</span>{% else %}{{ t.get_status_display }}{% endif %}</dd></div>
+      <div class="px-4 py-3"><dt class="eyebrow">Reply by</dt><dd class="mt-1 {% if t.is_overdue %}text-brick-700{% endif %}">{{ t.due_at|date:"l j F, H:i" }}{% if t.is_overdue %} (past){% endif %}</dd></div>
+      <div class="px-4 py-3"><dt class="eyebrow">From</dt><dd class="mt-1">{{ t.requester }}{% if t.raised_by and not t.is_anonymous and t.raised_by.is_student %}<span class="code block text-xs text-ink-3">{{ t.raised_by.login_id }}</span>{% endif %}</dd></div>
+      {% if t.contact_phone %}<div class="px-4 py-3"><dt class="eyebrow">Call back on</dt><dd class="code mt-1 text-base">{{ t.contact_phone }}</dd><p class="mt-1 text-xs text-ink-3">Confirm who you are speaking to before sharing any student's details.</p></div>{% endif %}
+      <div class="px-4 py-3"><dt class="eyebrow">Assigned to</dt><dd class="mt-1">{{ t.assigned_to.full_name|default:"Nobody yet" }}</dd></div>
+      <div class="px-4 py-3"><dt class="eyebrow">Opened</dt><dd class="mt-1">{{ t.created_at|date:"D j M Y, H:i" }}</dd></div>
+    </dl>
+  </aside>
+</div>
+{% endblock %}

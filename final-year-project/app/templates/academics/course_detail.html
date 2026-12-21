@@ -1,0 +1,125 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}{{ off.code }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow"><a class="hover:underline" href="{% url 'academics:courses' %}">My courses</a> / {{ off.code }}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ off.course.title }}</h1>
+    <p class="mt-1 text-ink-2">{{ off.code }} · {{ off.course.credit_units }} units · {{ off.course.level }} level · {{ off.lecturer.user.full_name }}{% if off.lecturer.office_location %}, {{ off.lecturer.office_location }}{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if off.channel %}<a class="btn btn-secondary" href="{% url 'comms:conversation' off.channel.pk %}">{% icon "messages-square" 16 %} Course channel</a>{% endif %}
+    {% if user.is_student %}
+      <a class="btn btn-secondary" href="{% url 'comms:meetings' %}?with={{ off.lecturer.user.pk }}">{% icon "video" 16 %} Book a meeting</a>
+      <a class="btn btn-primary" href="{% url 'ai:study_course' off.pk %}">{% icon "book-open-text" 16 %} Study assistant</a>
+    {% else %}
+      <a class="btn btn-secondary" href="{% url 'ai:material_new' off.pk %}">{% icon "upload" 16 %} Upload notes</a>
+      <a class="btn btn-primary" href="{% url 'academics:assignment_new' %}?offering={{ off.pk }}">{% icon "plus" 16 %} New assignment</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if standing %}
+<div class="mt-6 grid gap-4 sm:grid-cols-3">
+  <div class="panel p-4">
+    <p class="eyebrow">Attendance</p>
+    <p class="mt-1 font-display text-3xl font-semibold {% if standing.attendance_percent < 75 %}text-brick-700{% else %}text-forest-900{% endif %}">{{ standing.attendance_percent }}%</p>
+    <div class="meter mt-2" {% if standing.attendance_percent < 75 %}data-tone="late"{% endif %}><span style="width: {{ standing.attendance_percent }}%"></span></div>
+    <p class="mt-1.5 text-xs text-ink-3">{{ standing.attended }} of {{ standing.held }} classes{% if standing.classes_needed %}. Attend the next {{ standing.classes_needed }} to reach 75%.{% endif %}</p>
+  </div>
+  <div class="panel p-4">
+    <p class="eyebrow">CA scores</p>
+    {% for s in my_scores %}<p class="mt-1 flex justify-between text-sm"><span>{{ s.assessment_name }}</span><span class="font-mono">{{ s.score|floatformat:"-1" }} / {{ s.max_score }}</span></p>{% empty %}<p class="mt-1 text-sm text-ink-2">No scores yet.</p>{% endfor %}
+  </div>
+  <div class="panel p-4">
+    <p class="eyebrow">Work missed</p>
+    <p class="mt-1 font-display text-3xl font-semibold {% if standing.missed %}text-brick-700{% else %}text-forest-900{% endif %}">{{ standing.missed|length }}</p>
+    <p class="text-xs text-ink-3">{% if standing.missed %}{{ standing.missed|join:", " }}{% else %}All past assignments handed in{% endif %}</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+  <div class="space-y-6 min-w-0">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Assignments</h2></div>
+      <ul class="rows">
+      {% for a in assignments %}
+        {% with tone=a.due_at|urgency %}
+        <li><a href="{% url 'academics:assignment' a.pk %}" class="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-sheet-2">
+          <span class="min-w-0"><span class="block truncate font-medium">{{ a.title }}</span>
+            <span class="text-xs text-ink-3">Due {{ a.due_at|date:"D j M, H:i" }} · {{ a.max_score }} marks</span></span>
+          {% if user.is_student %}
+            {% if a.pk in my_submissions %}<span class="tag tag-ok">{% icon "check" 12 %} Submitted</span>
+            {% else %}<span class="tag {% if tone == 'late' %}tag-late{% elif tone == 'soon' %}tag-soon{% else %}tag-neutral{% endif %}">{{ a.due_at|days_left }}</span>{% endif %}
+          {% else %}
+            <span class="tag tag-neutral">{{ a.submissions.count }} submitted</span>
+          {% endif %}
+        </a></li>
+        {% endwith %}
+      {% empty %}<li class="px-4 py-3 text-ink-2">No assignments yet.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% if class_list %}
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Class list</h2><span class="eyebrow">{{ class_list|length }} students</span></div>
+      <div class="overflow-x-auto">
+      <table class="ledger">
+        <thead><tr><th>Matric no.</th><th>Name</th><th class="num">Attendance</th><th class="num">CA</th><th class="num">Missed</th><th></th></tr></thead>
+        <tbody>
+        {% for s in class_list %}
+          <tr>
+            <td class="code text-ink-3">{{ s.student.matric_no }}</td>
+            <td>{{ s.student.user.full_name }}</td>
+            <td class="num {% if s.attendance_percent < 75 %}text-brick-700{% endif %}">{{ s.attendance_percent }}%</td>
+            <td class="num">{% if s.ca_percent is not None %}{{ s.ca_percent }}%{% else %}–{% endif %}</td>
+            <td class="num {% if s.missed|length >= 2 %}text-brick-700{% endif %}">{{ s.missed|length }}</td>
+            <td>{% if s.flag != "clear" %}<span class="tag tag-{{ s.flag|flag_tone }}">{{ s.flag|capfirst }}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Notices for this course</h2></div>
+      <ul class="rows">
+        {% for n in announcements %}
+        <li class="px-4 py-3"><p class="font-medium">{{ n.title }}</p><p class="mt-0.5 text-sm text-ink-2">{{ n.body }}</p><p class="mt-1 text-xs text-ink-3">{{ n.created_at|naturaltime }}</p></li>
+        {% empty %}<li class="px-4 py-3 text-ink-2">No notices yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Coming classes</h2></div>
+      <ul class="rows">
+        {% for c in upcoming_classes %}
+        <li class="px-4 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-medium {% if c.status == 'cancelled' %}text-ink-3 line-through{% endif %}">{{ c.starts_at|date:"D j M, H:i" }}</p>
+            {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>{% elif c.mode == "online" %}<span class="tag tag-online">Online</span>{% else %}<span class="tag tag-neutral">{{ c.venue }}</span>{% endif %}
+          </div>
+          {% if user.is_lecturer and c.status != "cancelled" %}
+          <a class="mt-1 inline-block text-xs text-forest-700 hover:underline" href="{% url 'academics:class_change' c.pk %}">Change venue, mode or cancel</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Course materials</h2></div>
+      <ul class="rows">
+        {% for d in materials %}
+        <li class="flex items-center gap-2.5 px-4 py-2.5 text-sm">{% icon "file-text" 16 "text-ink-3" %}<span class="min-w-0 flex-1 truncate">{{ d.title }}</span><span class="text-xs text-ink-3">{{ d.uploaded_at|date:"j M" }}</span></li>
+        {% empty %}<li class="px-4 py-3 text-sm text-ink-2">No materials uploaded yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

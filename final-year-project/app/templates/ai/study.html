@@ -1,0 +1,60 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Study assistant{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow">Study assistant</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">Ask about {{ off.code }}</h1>
+    <p class="mt-1 max-w-[46rem] text-ink-2">It answers only from the notes {{ off.lecturer.user.full_name }} uploaded, and shows which notes it used. For assignment questions it gives hints, not answers.</p>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'ai:quiz' off.pk %}">{% icon "list-checks" 16 %} Practice quiz</a>
+</div>
+
+<div class="mt-5 flex flex-wrap gap-1.5">
+  {% for o in offs %}<a href="{% url 'ai:study_course' o.pk %}" class="rounded-full border px-3 py-1 font-mono text-xs leading-5 {% if o.pk == off.pk %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet hover:border-forest-600{% endif %}">{{ o.code }}</a>{% endfor %}
+</div>
+
+<div class="mt-5 grid gap-6 lg:grid-cols-[1fr_17rem]">
+  <section class="panel flex min-h-[30rem] min-w-0 flex-col">
+    <div id="turns" class="flex-1 space-y-5 overflow-y-auto px-5 py-5" style="max-height: 34rem">
+      {% for turn in history %}{% include "ai/_study_turn.html" %}{% empty %}
+      <div id="empty-state" class="py-8 text-center">
+        <p class="font-display text-lg text-forest-900">What are you stuck on?</p>
+        <p class="mt-1 text-sm text-ink-2">Try one of these, or ask in your own words.</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          {% for s in suggestions %}<button type="button" class="rounded-md border border-rule bg-sheet-2 px-3 py-1.5 text-sm hover:border-forest-600" onclick="const q=document.getElementById('question');q.value=this.textContent;q.form.requestSubmit()">{{ s }}</button>{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <form class="border-t border-rule p-3" hx-post="{% url 'ai:study_ask' off.pk %}" hx-target="#turns" hx-swap="beforeend"
+          hx-on::before-request="document.getElementById('empty-state')?.remove(); document.getElementById('thinking').classList.remove('hidden')"
+          hx-on::after-request="this.reset(); document.getElementById('thinking').classList.add('hidden'); const t=document.getElementById('turns'); t.scrollTop=t.scrollHeight">
+      {% csrf_token %}
+      <p id="thinking" class="hidden px-1 pb-2 text-xs text-ink-3">Reading your notes…</p>
+      <div class="flex items-end gap-2">
+        <label class="sr-only" for="question">Your question</label>
+        <textarea id="question" name="question" rows="2" class="field flex-1 resize-none" placeholder="Ask a question about {{ off.code }}" required
+                  onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+        <button class="btn btn-primary !h-10">{% icon "send" 16 %} Ask</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="space-y-4">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Notes it reads</h2></div>
+      <ul class="rows text-sm">
+        {% for d in materials %}<li class="flex gap-2 px-4 py-2.5">{% icon "file-text" 15 "mt-0.5 text-ink-3" %}<span>{{ d.title }}</span></li>
+        {% empty %}<li class="px-4 py-3 text-ink-2">No notes uploaded for this course yet.</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="rounded-lg border border-dashed border-rule-strong px-4 py-3 text-xs leading-relaxed text-ink-3">
+      {% if model_on %}Answers are written by Claude from the passages above. Only your question and those passages are sent; your records are not.
+      {% else %}<span class="font-medium text-ink-2">Offline demo mode.</span> No AI key is set, so answers are built from the matching passages in the notes without a language model. Set ANTHROPIC_API_KEY to switch on Claude.{% endif %}
+      {% if history %}<form method="post" action="{% url 'ai:study_clear' off.pk %}" class="mt-2">{% csrf_token %}<button class="text-forest-700 underline">Clear this conversation</button></form>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

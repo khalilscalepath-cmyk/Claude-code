@@ -1,0 +1,18 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}New message{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Messages" title="Start a conversation" %}
+<div class="mt-7 grid gap-6 md:grid-cols-2">
+  {% for label, people in groups %}
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">{{ label }}</h2></div>
+    <ul class="rows max-h-[28rem] overflow-y-auto">
+      {% for p in people %}
+      <li><a class="flex items-center gap-3 px-4 py-2.5 hover:bg-sheet-2" href="{% url 'comms:new_direct' p.pk %}"><span class="avatar">{{ p.initials }}</span><span class="flex-1 text-sm">{{ p.full_name }}</span>{% icon "chevron-right" 16 "text-ink-3" %}</a></li>
+      {% empty %}<li class="px-4 py-3 text-sm text-ink-2">No one here.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

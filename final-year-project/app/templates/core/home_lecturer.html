@@ -1,14 +1,107 @@
 {% extends "app_shell.html" %}
-{% load ui %}
+{% load ui humanize %}
 {% block title %}Overview{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
   <div>
-    <p class="eyebrow">{{ today|date:"l j F Y" }}</p>
-    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.first_name|default:user.display_name }}</h1>
+    <p class="eyebrow">{{ today|date:"l j F" }}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.full_name }}</h1>
+    <p class="mt-1 text-ink-2">{{ courses|length }} courses this semester, {{ students_total }} enrolments{% if red or amber %}, and {{ red|add:amber }} student{{ red|add:amber|pluralize }} flagged for attention{% endif %}.</p>
+  </div>
+  <div class="flex gap-2">
+    <a class="btn btn-secondary" href="{% url 'comms:announcements' %}">{% icon "megaphone" 16 %} Post a notice</a>
+    <a class="btn btn-primary" href="{% url 'academics:assignment_new' %}">{% icon "plus" 16 %} New assignment</a>
   </div>
 </div>
-<div class="mt-8 panel">
-  <div class="panel-body text-ink-2">The overview for this role is built in the next step, once the database design is final.</div>
+
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem]">
+  <div class="space-y-6 min-w-0">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Today</h2><span class="eyebrow">{{ today|date:"D j M" }}</span></div>
+      {% if today_classes %}
+      <ul class="rows">
+        {% for c in today_classes %}
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="w-24 font-mono text-sm text-ink-2">{{ c.starts_at|date:"H:i" }}–{{ c.ends_at|date:"H:i" }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium">{{ c.offering.code }} {{ c.offering.course.title }}</span>
+            <span class="text-xs text-ink-3">{% if c.mode == "online" %}Online{% else %}{{ c.venue }}{% endif %}{% if c.status == "cancelled" %} · cancelled{% endif %}</span>
+          </span>
+          {% if c.status != "cancelled" %}
+          <a class="btn btn-secondary btn-sm" href="{% url 'academics:attendance_live' c.pk %}">{% icon "scan-qr-code" 15 %} Take attendance</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="panel-body">
+        <p class="text-ink-2">No classes today.</p>
+        {% if next_classes %}<p class="mt-1 text-sm text-ink-3">Next: {{ next_classes.0.offering.code }} on {{ next_classes.0.starts_at|date:"l j M \a\t H:i" }}.</p>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">My courses</h2><a class="text-sm text-forest-700 hover:underline" href="{% url 'academics:early_warning' %}">Early warning</a></div>
+      <table class="ledger">
+        <thead><tr><th>Course</th><th class="num">Students</th><th>Flags</th><th></th></tr></thead>
+        <tbody>
+        {% for c in courses %}
+          <tr>
+            <td><span class="code text-ink-3">{{ c.off.code }}</span> <span class="ml-1">{{ c.off.course.title }}</span></td>
+            <td class="num">{{ c.students }}</td>
+            <td>
+              <div class="flex gap-1.5">
+                {% if c.red %}<span class="tag tag-late">{{ c.red }} red</span>{% endif %}
+                {% if c.amber %}<span class="tag tag-soon">{{ c.amber }} amber</span>{% endif %}
+                {% if not c.red and not c.amber %}<span class="tag tag-ok">None</span>{% endif %}
+              </div>
+            </td>
+            <td class="text-right"><a class="text-sm text-forest-700 hover:underline" href="{% url 'academics:course' c.off.pk %}">Open</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">To grade</h2></div>
+      {% if to_grade %}
+      <ul class="rows">
+        {% for a in to_grade %}
+        <li><a class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-sheet-2" href="{% url 'academics:assignment' a.pk %}">
+          <span class="min-w-0"><span class="code block text-ink-3">{{ a.offering.code }}</span><span class="block truncate text-sm">{{ a.title }}</span></span>
+          <span class="tag tag-soon">{{ a.ungraded }} to mark</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="panel-body text-sm text-ink-2">Everything submitted so far has a score.</p>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Meetings</h2><a class="text-sm text-forest-700 hover:underline" href="{% url 'comms:meetings' %}">All</a></div>
+      {% if meetings %}
+      <ul class="rows">
+        {% for m in meetings %}
+        <li class="px-4 py-3">
+          <p class="text-sm font-medium">{% if m.organiser == user %}{{ m.invitee.full_name }}{% else %}{{ m.organiser.full_name }}{% endif %}</p>
+          <p class="text-xs text-ink-3">{{ m.starts_at|date:"D j M, H:i" }} · {{ m.get_status_display }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="panel-body text-sm text-ink-2">No meetings booked.</p>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Early warning</h2><span class="eyebrow">this semester</span></div>
+      <div class="panel-body grid grid-cols-2 gap-3">
+        <a href="{% url 'academics:early_warning' %}" class="rounded-md border border-brick-100 bg-brick-100/40 p-3 hover:border-brick-600">
+          <p class="font-display text-3xl font-semibold text-brick-700">{{ red }}</p><p class="text-xs text-brick-700">red, two or more signals</p></a>
+        <a href="{% url 'academics:early_warning' %}" class="rounded-md border border-ochre-200 bg-ochre-100/50 p-3 hover:border-ochre-500">
+          <p class="font-display text-3xl font-semibold text-ochre-700">{{ amber }}</p><p class="text-xs text-ochre-700">amber, one signal</p></a>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}

@@ -32,6 +32,10 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "accounts",
+    "academics",
+    "comms",
+    "services",
+    "ai",
     "core",
 ]
 
@@ -121,4 +125,23 @@ MIU_SEMESTER = os.environ.get("MIU_SEMESTER", "First semester")
 
 # AI features. With no key the app runs in a labelled offline demo mode.
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-5")
+
+AUTHENTICATION_BACKENDS = ["accounts.backends.MIULoginBackend"]
+
+# Early warning thresholds (FR9). Administrators can change them here.
+EARLY_WARNING = {
+    "attendance_min_percent": 75,
+    "missed_assignments": 2,
+    "ca_pass_percent": 40,
+}
+# Reminder points for assignments (FR7), in days before the due date.
+REMINDER_DAYS = [4, 1, 0]
+# How long each QR code stays valid (FR8).
+QR_WINDOW_SECONDS = 15
+
+# E-mail notifications print to the console in the demo. Set EMAIL_BACKEND
+# and the SMTP settings for a real deployment.
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = "MIU Connect <no-reply@miu.edu.ng>"
+SEND_NOTIFICATION_EMAILS = env_bool("SEND_NOTIFICATION_EMAILS", False)

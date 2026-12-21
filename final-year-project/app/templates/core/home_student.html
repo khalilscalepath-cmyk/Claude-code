@@ -1,14 +1,138 @@
 {% extends "app_shell.html" %}
-{% load ui %}
+{% load ui humanize %}
 {% block title %}Overview{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
   <div>
-    <p class="eyebrow">{{ today|date:"l j F Y" }}</p>
-    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.first_name|default:user.display_name }}</h1>
+    <p class="eyebrow">{{ today|date:"l j F" }}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.first_name }}</h1>
+    <p class="mt-1 text-ink-2">
+      {% with n=due|length %}{% if n %}{{ n }} piece{{ n|pluralize }} of work to hand in{% else %}Nothing due right now{% endif %}{% endwith %}{% if below %}, and attendance needs attention in {{ below|length }} course{{ below|length|pluralize }}{% endif %}.
+    </p>
+  </div>
+  <div class="flex gap-2">
+    <a class="btn btn-secondary" href="{% url 'academics:timetable' %}">{% icon "calendar-days" 16 %} Timetable</a>
+    <a class="btn btn-primary" href="{% url 'ai:study' %}">{% icon "book-open-text" 16 %} Ask the study assistant</a>
   </div>
 </div>
-<div class="mt-8 panel">
-  <div class="panel-body text-ink-2">The overview for this role is built in the next step, once the database design is final.</div>
+
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem]">
+  <div class="space-y-6 min-w-0">
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Due next</h2>
+        <a class="text-sm text-forest-700 hover:underline" href="{% url 'academics:upcoming' %}">All upcoming</a>
+      </div>
+      {% if due %}
+      <ul class="rows">
+        {% for a in due %}
+        {% with tone=a.due_at|urgency %}
+        <li>
+          <a href="{% url 'academics:assignment' a.pk %}" class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 px-4 py-3 hover:bg-sheet-2">
+            <span class="code text-ink-3">{{ a.offering.code }}</span>
+            <span class="min-w-0">
+              <span class="block truncate font-medium text-ink">{{ a.title }}</span>
+              <span class="block text-xs text-ink-3">{{ a.due_at|date:"D j M, H:i" }} · {{ a.max_score }} marks</span>
+            </span>
+            <span class="tag {% if tone == 'late' %}tag-late{% elif tone == 'soon' %}tag-soon{% else %}tag-neutral{% endif %}">{{ a.due_at|days_left }}</span>
+          </a>
+        </li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="panel-body text-ink-2">You've handed in everything that is open. New work shows here the moment a lecturer posts it.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Notices</h2>
+        <a class="text-sm text-forest-700 hover:underline" href="{% url 'comms:announcements' %}">All notices</a>
+      </div>
+      <ul class="rows">
+        {% for n in news %}
+        <li class="px-4 py-3.5">
+          <div class="flex items-baseline justify-between gap-3">
+            <p class="font-medium text-ink">{{ n.title }}</p>
+            <span class="shrink-0 text-xs text-ink-3">{{ n.created_at|naturaltime }}</span>
+          </div>
+          <p class="mt-0.5 line-clamp-2 text-sm text-ink-2">{{ n.body }}</p>
+          <p class="mt-1.5 text-xs text-ink-3">{% if n.offering %}<span class="code">{{ n.offering.code }}</span> · {% else %}Whole faculty · {% endif %}{{ n.author.full_name }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Next classes</h2></div>
+      <ul class="rows">
+        {% for c in next_classes %}
+        <li class="flex items-start gap-3 px-4 py-3">
+          <div class="w-12 shrink-0 text-center">
+            <p class="eyebrow !text-[0.62rem]">{{ c.starts_at|date:"D" }}</p>
+            <p class="font-display text-lg leading-none font-semibold text-forest-900">{{ c.starts_at|date:"H:i" }}</p>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium {% if c.status == 'cancelled' %}text-ink-3 line-through{% endif %}">{{ c.offering.code }} {{ c.offering.course.title }}</p>
+            <div class="mt-1 flex flex-wrap gap-1.5">
+              {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>
+              {% elif c.mode == "online" %}<a href="{{ c.meeting_link }}" target="_blank" rel="noopener" class="tag tag-online">{% icon "video" 12 %} Online, join</a>
+              {% else %}<span class="tag tag-neutral">{% icon "map-pin" 12 %} {{ c.venue }}</span>{% endif %}
+              {% if c.status == "moved" %}<span class="tag tag-soon">Changed</span>{% endif %}
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Attendance</h2><span class="eyebrow">75% rule</span></div>
+      <ul class="panel-body space-y-3">
+        {% for s in standings %}
+        {% with p=s.attendance_percent %}
+        <li>
+          <div class="flex items-baseline justify-between text-sm">
+            <span class="code text-ink-2">{{ s.enrolment.offering.code }}</span>
+            <span class="font-mono text-xs {% if p < 75 %}text-brick-700{% else %}text-ink-2{% endif %}">{{ p }}%</span>
+          </div>
+          <div class="meter mt-1.5" {% if p < 75 %}data-tone="late"{% endif %}><span style="width: {{ p }}%"></span></div>
+          {% if s.classes_needed %}<p class="mt-1 text-xs text-brick-700">Attend the next {{ s.classes_needed }} class{{ s.classes_needed|pluralize:"es" }} to get back to 75%.</p>{% endif %}
+        </li>
+        {% endwith %}
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Fees</h2><span class="eyebrow">{{ MIU_SESSION }}</span></div>
+      <div class="panel-body">
+        {% if fees.balance > 0 %}
+        <p class="text-sm text-ink-2">Outstanding balance</p>
+        <p class="mt-0.5 font-mono text-[1.4rem] font-medium text-brick-700">{{ fees.balance|naira }}</p>
+        {% else %}
+        <p class="flex items-center gap-1.5 text-forest-700">{% icon "circle-check" 17 %} Fully paid for this session</p>
+        {% endif %}
+        <div class="meter mt-3"><span style="width: {{ fees.paid_percent }}%"></span></div>
+        <p class="mt-1.5 text-xs text-ink-3">{{ fees.paid|naira }} paid of {{ fees.charged|naira }}</p>
+        <a class="mt-3 inline-flex items-center gap-1 text-sm text-forest-700 hover:underline" href="{% url 'services:fees' %}">Fee statement {% icon "arrow-right" 14 %}</a>
+      </div>
+    </section>
+
+    {% if meeting %}
+    <section class="panel border-dusk-100">
+      <div class="panel-head"><h2 class="panel-title">Meeting</h2><span class="tag tag-online">Confirmed</span></div>
+      <div class="panel-body">
+        <p class="font-medium">{% if meeting.organiser == user %}{{ meeting.invitee.full_name }}{% else %}{{ meeting.organiser.full_name }}{% endif %}</p>
+        <p class="text-sm text-ink-2">{{ meeting.starts_at|date:"l j F, H:i" }}</p>
+        <a class="btn btn-secondary btn-sm mt-3" href="{{ meeting.room_link }}" target="_blank" rel="noopener">{% icon "video" 15 %} Video room</a>
+      </div>
+    </section>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

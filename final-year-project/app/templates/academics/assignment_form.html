@@ -1,0 +1,26 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}New assignment{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Assignments" title="Post an assignment" sub="Students are notified straight away and reminded before the deadline." %}
+<form method="post" class="panel mt-7 max-w-2xl">
+  {% csrf_token %}
+  <div class="panel-body space-y-4">
+    {% if form.non_field_errors %}<p class="field-error">{{ form.non_field_errors.0 }}</p>{% endif %}
+    <div><label class="label" for="id_offering">Course</label>
+      <select class="field" id="id_offering" name="offering">{% for v, l in form.offering.field.choices %}{% if v %}<option value="{{ v }}" {% if form.offering.value|stringformat:"s" == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select>
+      {{ form.offering.errors }}</div>
+    <div><label class="label" for="id_title">Title</label><input class="field" id="id_title" name="title" value="{{ form.title.value|default:'' }}" maxlength="140" required>{{ form.title.errors }}</div>
+    <div><label class="label" for="id_instructions">Instructions</label><textarea class="field" id="id_instructions" name="instructions" rows="6" required>{{ form.instructions.value|default:'' }}</textarea>
+      <p class="field-help">The study assistant reads these titles, so it gives hints instead of answers when a student pastes the question.</p>{{ form.instructions.errors }}</div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div><label class="label" for="id_due_at">Due date and time</label><input class="field" type="datetime-local" id="id_due_at" name="due_at" value="{{ form.due_at.value|default:'' }}" required>{{ form.due_at.errors }}</div>
+      <div><label class="label" for="id_max_score">Marks</label><input class="field" type="number" min="1" id="id_max_score" name="max_score" value="{{ form.max_score.value|default:10 }}">{{ form.max_score.errors }}</div>
+    </div>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-rule px-4 py-3">
+    <a class="btn btn-quiet" href="{% url 'academics:assignments' %}">Cancel</a>
+    <button class="btn btn-primary">{% icon "send" 15 %} Post and notify</button>
+  </div>
+</form>
+{% endblock %}

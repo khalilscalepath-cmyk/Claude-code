@@ -1,0 +1,31 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Complaints and enquiries" title="Raise it once, follow it to the end" sub="Each complaint gets a ticket number and a reply deadline. If the office misses the deadline, it goes to the head of the office." %}
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem]">
+  <section class="panel min-w-0">
+    <div class="panel-head"><h2 class="panel-title">Your tickets</h2></div>
+    <ul class="rows">
+      {% for t in tickets %}
+      <li><a href="{% url 'services:my_ticket' t.pk %}" class="grid grid-cols-[auto_1fr_auto] items-start gap-3 px-4 py-3 hover:bg-sheet-2">
+        <span class="code mt-0.5 text-xs text-ink-3">{{ t.reference }}</span>
+        <span class="min-w-0"><span class="block font-medium">{{ t.subject }}</span><span class="text-xs text-ink-3">{{ t.office.name }} · raised {{ t.created_at|naturaltime }} · {{ t.n }} message{{ t.n|pluralize }}</span></span>
+        {% if t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>{% elif t.is_overdue %}<span class="tag tag-late">{% if t.escalated %}Escalated{% else %}Overdue{% endif %}</span>{% elif t.status == "in_progress" %}<span class="tag tag-neutral">In progress</span>{% else %}<span class="tag tag-soon">Reply by {{ t.due_at|date:"j M" }}</span>{% endif %}
+      </a></li>
+      {% empty %}<li class="px-4 py-6 text-ink-2">You haven't raised anything.</li>{% endfor %}
+    </ul>
+  </section>
+  <form method="post" class="panel h-fit">
+    {% csrf_token %}
+    <div class="panel-head"><h2 class="panel-title">New complaint</h2></div>
+    <div class="panel-body space-y-3">
+      <div><label class="label" for="id_office">Send to</label><select class="field" id="id_office" name="office" required>{% for v, l in form.office.field.choices %}{% if v %}<option value="{{ v }}">{{ l }}</option>{% endif %}{% endfor %}</select></div>
+      <div><label class="label" for="id_subject">Subject</label><input class="field" id="id_subject" name="subject" maxlength="160" required placeholder="For example: CSC 305 result missing"></div>
+      <div><label class="label" for="id_details">What happened</label><textarea class="field" id="id_details" name="details" rows="5" required></textarea></div>
+      <label class="flex items-start gap-2 text-sm text-ink-2"><input type="checkbox" name="is_anonymous" class="mt-1 accent-forest-700"> Hide my name from staff. Use this for welfare or conduct issues.</label>
+      <button class="btn btn-primary w-full">{% icon "send" 15 %} Send</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow">{% if offset == 0 %}This week{% elif offset == 1 %}Next week{% elif offset == -1 %}Last week{% else %}Week of{% endif %}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ start|date:"j M" }} to {{ end|date:"j M Y" }}</h1>
+  </div>
+  <div class="flex items-center gap-1">
+    <a class="btn btn-secondary btn-sm" href="?week={{ offset|add:'-1' }}" aria-label="Previous week">← Previous</a>
+    {% if offset != 0 %}<a class="btn btn-quiet btn-sm" href="?week=0">This week</a>{% endif %}
+    <a class="btn btn-secondary btn-sm" href="?week={{ offset|add:'1' }}" aria-label="Next week">Next →</a>
+  </div>
+</div>
+
+<div class="mt-4 flex flex-wrap gap-3 text-xs text-ink-2">
+  <span class="flex items-center gap-1.5"><span class="h-3 w-1 rounded bg-forest-600"></span> In a room</span>
+  <span class="flex items-center gap-1.5"><span class="h-3 w-1 rounded bg-dusk-700"></span> Online, with a link</span>
+  <span class="flex items-center gap-1.5"><span class="h-3 w-1 rounded bg-ochre-500"></span> Changed since it was set</span>
+</div>
+
+X
+  {% for d in days %}
+  <section class="min-w-0 {% if d.today %}rounded-lg bg-forest-50/70 ring-1 ring-forest-200{% endif %} p-1.5">
+    <h2 class="px-1.5 pb-2 pt-1 font-sans text-sm font-medium {% if d.today %}text-forest-800{% else %}text-ink-2{% endif %}">
+      {{ d.date|date:"D" }} <span class="font-mono text-xs text-ink-3">{{ d.date|date:"j M" }}</span>{% if d.today %} <span class="tag tag-ok ml-1">Today</span>{% endif %}
+    </h2>
+    <div class="space-y-2">
+      {% for c in d.sessions %}
+      <article class="rounded-md border border-rule border-l-[3px] bg-sheet p-2.5 {% if c.status == 'moved' %}border-l-ochre-500{% elif c.mode == 'online' %}border-l-dusk-700{% else %}border-l-forest-600{% endif %} {% if c.status == 'cancelled' %}opacity-60{% endif %}">
+        <p class="font-mono text-[0.72rem] text-ink-3">{{ c.starts_at|date:"H:i" }}–{{ c.ends_at|date:"H:i" }}</p>
+        <p class="mt-0.5 text-sm font-medium leading-snug {% if c.status == 'cancelled' %}line-through{% endif %}">{{ c.offering.code }}</p>
+        <p class="truncate text-xs text-ink-2">{{ c.offering.course.title }}</p>
+        <div class="mt-1.5 flex flex-wrap gap-1">
+          {% if c.status == "cancelled" %}<span class="tag tag-late">Cancelled</span>
+          {% elif c.mode == "online" %}<a class="tag tag-online" href="{{ c.meeting_link }}" target="_blank" rel="noopener">{% icon "video" 11 %} Join</a>
+          {% else %}<span class="tag tag-neutral">{{ c.venue }}</span>{% endif %}
+          {% if c.status == "moved" %}<span class="tag tag-soon">Changed</span>{% endif %}
+        </div>
+        {% if user.is_lecturer and c.status != "cancelled" and c.status != "held" %}
+        <a class="mt-1.5 block text-[0.72rem] text-forest-700 hover:underline" href="{% url 'academics:class_change' c.pk %}">Change</a>
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="px-1.5 text-xs text-ink-3">No classes</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

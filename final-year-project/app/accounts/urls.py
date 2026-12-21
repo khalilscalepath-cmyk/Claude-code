@@ -13,7 +13,7 @@ urlpatterns = [
             template_name="accounts/login.html",
             authentication_form=LoginForm,
             redirect_authenticated_user=True,
-            extra_context={"demo_accounts": views.DEMO_ACCOUNTS, "demo_password": views.DEMO_PASSWORD},
+            extra_context={"demo_accounts": views.DEMO_ACCOUNTS, "demo_password": views.DEMO_PASSWORD, "public_url": "/visit/"},
         ),
         name="login",
     ),

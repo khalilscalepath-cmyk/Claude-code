@@ -1,0 +1,48 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Meetings{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Meetings" title="Meetings" sub="Each meeting gets its own video room on Jitsi Meet, so nobody has to share a phone number." %}
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_22rem]">
+  <section class="panel min-w-0">
+    <div class="panel-head"><h2 class="panel-title">Coming up</h2></div>
+    <ul class="rows">
+      {% for m in upcoming %}
+      {% with other=m.invitee %}
+      <li class="flex flex-wrap items-center gap-3 px-4 py-3.5">
+        <div class="w-14 shrink-0 text-center"><p class="eyebrow">{{ m.starts_at|date:"D" }}</p><p class="font-display text-xl font-semibold leading-none text-forest-900">{{ m.starts_at|date:"j" }}</p><p class="text-xs text-ink-3">{{ m.starts_at|date:"M" }}</p></div>
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{% if m.organiser == user %}{{ m.invitee.full_name }}{% else %}{{ m.organiser.full_name }}{% endif %}</p>
+          <p class="text-sm text-ink-2">{{ m.starts_at|date:"H:i" }} to {{ m.ends_at|date:"H:i" }} · {% if m.organiser == user %}you asked{% else %}asked by them{% endif %}</p>
+        </div>
+        {% if m.status == "requested" and m.invitee == user %}
+          <form method="post" action="{% url 'comms:meeting_answer' m.pk %}" class="flex gap-1.5">{% csrf_token %}
+            <button name="action" value="confirm" class="btn btn-primary btn-sm">Accept</button>
+            <button name="action" value="decline" class="btn btn-secondary btn-sm">Decline</button></form>
+        {% elif m.status == "requested" %}<span class="tag tag-soon">Waiting for reply</span>
+        {% else %}
+          <a class="btn btn-secondary btn-sm" href="{{ m.room_link }}" target="_blank" rel="noopener">{% icon "video" 15 %} Join room</a>
+          <form method="post" action="{% url 'comms:meeting_answer' m.pk %}">{% csrf_token %}<button name="action" value="cancel" class="btn btn-quiet btn-sm">Cancel</button></form>
+        {% endif %}
+      </li>
+      {% endwith %}
+      {% empty %}<li class="px-4 py-6 text-ink-2">No meetings booked.</li>{% endfor %}
+    </ul>
+  </section>
+  <form method="post" class="panel h-fit">
+    {% csrf_token %}
+    <div class="panel-head"><h2 class="panel-title">Book a meeting</h2></div>
+    <div class="panel-body space-y-3">
+      {% if form.non_field_errors %}<p class="field-error">{{ form.non_field_errors.0 }}</p>{% endif %}
+      <div><label class="label" for="id_invitee">Meet with</label>
+        <select class="field" id="id_invitee" name="invitee" required><option value="">Choose a person</option>{% for v, l in form.invitee.field.choices %}{% if v %}<option value="{{ v }}" {% if form.invitee.value|stringformat:"s" == v|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="label" for="id_date">Date</label><input class="field" type="date" id="id_date" name="date" value="{{ form.date.value|default:'' }}" required></div>
+        <div><label class="label" for="id_start">Start time</label><input class="field" type="time" id="id_start" name="start" value="{{ form.start.value|default:'' }}" required></div>
+      </div>
+      <div><label class="label" for="id_minutes">Length</label><select class="field" id="id_minutes" name="minutes">{% for v, l in form.minutes.field.choices %}<option value="{{ v }}" {% if v == 30 %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <button class="btn btn-primary w-full">{% icon "send" 15 %} Send request</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

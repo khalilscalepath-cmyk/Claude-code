@@ -1,0 +1,41 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}CRM inbox{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div><p class="eyebrow">{% if user.is_office_staff %}{{ user.office_staff.office.name }}{% else %}All offices{% endif %}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{% if user.is_lecturer %}Tickets for you{% else %}CRM inbox{% endif %}</h1>
+    <p class="mt-1 text-ink-2">Complaints, enquiries, call-back requests from the AI receptionist and admissions leads, oldest deadline first.</p></div>
+</div>
+<div class="mt-6 grid gap-3 sm:grid-cols-4">
+  <a href="?status=open" class="panel p-3.5 hover:border-forest-600"><p class="eyebrow">Open</p><p class="font-display text-2xl font-semibold text-forest-900">{{ counts.open }}</p></a>
+  <a href="?status=open" class="panel p-3.5 hover:border-brick-600 {% if counts.overdue %}border-brick-100{% endif %}"><p class="eyebrow">Past deadline</p><p class="font-display text-2xl font-semibold {% if counts.overdue %}text-brick-700{% else %}text-forest-900{% endif %}">{{ counts.overdue }}</p></a>
+  <a href="?status=new" class="panel p-3.5 hover:border-forest-600"><p class="eyebrow">New</p><p class="font-display text-2xl font-semibold text-forest-900">{{ counts.new }}</p></a>
+  <a href="?category=callback" class="panel p-3.5 hover:border-forest-600"><p class="eyebrow">Call-backs</p><p class="font-display text-2xl font-semibold text-forest-900">{{ counts.callbacks }}</p></a>
+</div>
+<div class="mt-5 flex flex-wrap items-center gap-1.5 text-sm">
+  <a href="?status=open{% if category %}&category={{ category }}{% endif %}" class="rounded-full border px-3 py-1 {% if status == 'open' %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet{% endif %}">Open</a>
+  <a href="?status=resolved{% if category %}&category={{ category }}{% endif %}" class="rounded-full border px-3 py-1 {% if status == 'resolved' %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet{% endif %}">Resolved</a>
+  <a href="?status=all{% if category %}&category={{ category }}{% endif %}" class="rounded-full border px-3 py-1 {% if status == 'all' %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet{% endif %}">All</a>
+  <span class="mx-2 h-4 w-px bg-rule-strong"></span>
+  <a href="?status={{ status }}" class="rounded-full border px-3 py-1 {% if not category %}border-forest-700 text-forest-800{% else %}border-rule bg-sheet{% endif %}">Every type</a>
+  {% for v, l in categories %}<a href="?status={{ status }}&category={{ v }}" class="rounded-full border px-3 py-1 {% if category == v %}border-forest-700 text-forest-800{% else %}border-rule bg-sheet{% endif %}">{{ l }}</a>{% endfor %}
+</div>
+<section class="panel mt-4 overflow-x-auto">
+  <table class="ledger">
+    <thead><tr><th>Ticket</th><th>Subject</th><th>From</th><th>Office</th><th>Reply by</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in tickets %}
+      <tr class="{% if t.escalated and t.status != 'resolved' %}bg-brick-100/25{% endif %}">
+        <td class="code whitespace-nowrap text-ink-3"><a class="hover:underline" href="{% url 'services:ticket' t.pk %}">{{ t.reference }}</a></td>
+        <td><a class="font-medium hover:underline" href="{% url 'services:ticket' t.pk %}">{{ t.subject }}</a><span class="block text-xs text-ink-3">{{ t.get_category_display }} · {{ t.n }} message{{ t.n|pluralize }}</span></td>
+        <td class="text-sm">{{ t.requester }}{% if t.contact_phone %}<span class="code block text-xs text-ink-3">{{ t.contact_phone }}</span>{% endif %}</td>
+        <td class="text-sm">{{ t.office.name }}</td>
+        <td class="whitespace-nowrap text-sm {% if t.is_overdue %}text-brick-700{% endif %}">{{ t.due_at|date:"D j M" }}</td>
+        <td>{% if t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>{% elif t.escalated %}<span class="tag tag-late">Escalated</span>{% elif t.is_overdue %}<span class="tag tag-late">Overdue</span>{% elif t.status == "new" %}<span class="tag tag-soon">New</span>{% else %}<span class="tag tag-neutral">In progress</span>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="py-6 text-center text-ink-2">Nothing here.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

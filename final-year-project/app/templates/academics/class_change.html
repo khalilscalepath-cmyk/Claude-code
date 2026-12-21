@@ -1,0 +1,28 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Change a class{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow=cs.offering.code title="Change a class" %}
+<form method="post" class="panel mt-7 max-w-xl">
+  {% csrf_token %}
+  <div class="panel-head"><h2 class="panel-title">{{ cs.starts_at|date:"l j F, H:i" }}</h2><span class="eyebrow">{{ cs.offering.enrolments.count }} students will be told</span></div>
+  <div class="panel-body space-y-4">
+    {% for f in form %}
+    <div>
+      <label class="label" for="{{ f.id_for_label }}">{{ f.label }}</label>
+      {{ f.errors }}
+      {% if f.name == "mode" or f.name == "status" %}
+        <select class="field" name="{{ f.html_name }}" id="{{ f.id_for_label }}">{% for v, l in f.field.choices %}<option value="{{ v }}" {% if f.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      {% else %}
+        <input class="field" name="{{ f.html_name }}" id="{{ f.id_for_label }}" value="{{ f.value|default:'' }}">
+      {% endif %}
+    </div>
+    {% endfor %}
+    <p class="field-help">Saving sends every enrolled student a notification. In the pilot it also goes by phone push and e-mail.</p>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-rule px-4 py-3">
+    <a class="btn btn-quiet" href="{% url 'academics:course' cs.offering.pk %}">Cancel</a>
+    <button class="btn btn-primary">{% icon "send" 15 %} Save and notify</button>
+  </div>
+</form>
+{% endblock %}

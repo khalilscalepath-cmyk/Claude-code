@@ -1,0 +1,30 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Attendance" title="Your attendance" sub="You need at least 75% in each course to sit its examination. Scan the code your lecturer shows at the start of each class." %}
+<div class="panel mt-7 overflow-x-auto">
+  <table class="ledger">
+    <thead><tr><th>Course</th><th class="num">Classes</th><th class="num">Present</th><th style="width:32%">Against 75%</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% with p=r.attendance_percent %}
+      <tr>
+        <td><span class="code text-ink-3">{{ r.enrolment.offering.code }}</span> {{ r.enrolment.offering.course.title }}</td>
+        <td class="num">{{ r.held }}</td>
+        <td class="num">{{ r.attended }}</td>
+        <td>
+          <div class="relative">
+            <div class="meter" {% if p < minimum %}data-tone="late"{% endif %}><span style="width: {{ p }}%"></span></div>
+            <span class="absolute -top-1 h-3 w-px bg-ink-2" style="left: {{ minimum }}%" title="75%"></span>
+          </div>
+          <p class="mt-1 font-mono text-xs {% if p < minimum %}text-brick-700{% else %}text-ink-2{% endif %}">{{ p }}%</p>
+        </td>
+        <td class="text-sm">{% if r.classes_needed %}<span class="text-brick-700">Attend the next {{ r.classes_needed }}</span>{% else %}<span class="text-forest-700">On track</span>{% endif %}</td>
+      </tr>
+      {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div><p class="eyebrow">Messages</p><h1 class="mt-1.5 text-[1.85rem] leading-tight">Course channels and direct messages</h1>
+    <p class="mt-1 text-ink-2">No personal phone numbers needed. Every course has a channel with its lecturer and enrolled students.</p></div>
+  <a class="btn btn-secondary" href="{% url 'comms:people' %}">{% icon "plus" 16 %} New message</a>
+</div>
+
+<div class="panel mt-6 grid min-h-[34rem] overflow-hidden md:grid-cols-[18rem_1fr]">
+  <nav class="border-b border-rule md:border-b-0 md:border-r {% if active %}hidden md:block{% endif %}" aria-label="Conversations">
+    <ul class="max-h-[34rem] overflow-y-auto">
+      {% for item in convs %}
+      <li>
+        <a href="{% url 'comms:conversation' item.c.pk %}" class="flex gap-2.5 border-b border-rule px-3.5 py-3 hover:bg-sheet-2 {% if active and item.c.pk == active.pk %}bg-forest-50 shadow-[inset_3px_0_0_var(--color-forest-700)]{% endif %}">
+          {% if item.c.kind == "channel" %}<span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-forest-800 font-mono text-[0.6rem] text-sheet">{{ item.c.offering.course.course_code|cut:" " }}</span>
+          {% else %}<span class="avatar">{{ item.title|slice:":1" }}</span>{% endif %}
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-medium">{{ item.title }}</span>
+            <span class="block truncate text-xs text-ink-3">{% if item.last %}{{ item.last.sender.first_name }}: {{ item.last.body }}{% else %}No messages yet{% endif %}</span>
+          </span>
+        </a>
+      </li>
+      {% empty %}<li class="px-4 py-6 text-sm text-ink-2">No conversations yet.</li>{% endfor %}
+    </ul>
+  </nav>
+
+  {% if active %}
+  <section class="flex min-w-0 flex-col">
+    <header class="flex items-center justify-between gap-3 border-b border-rule px-4 py-3">
+      <div class="min-w-0">
+        <a href="{% url 'comms:inbox' %}?list=1" class="text-xs text-forest-700 md:hidden">← All conversations</a>
+        <h2 class="truncate font-sans text-base font-semibold text-ink">{{ title }}</h2>
+        <p class="text-xs text-ink-3">{% if active.kind == "channel" %}Course channel · {{ member_count }} members{% else %}Direct message{% endif %}</p>
+      </div>
+      {% if other %}<a class="btn btn-secondary btn-sm" href="{% url 'comms:meetings' %}?with={{ other.pk }}">{% icon "video" 15 %} Book a meeting</a>{% endif %}
+    </header>
+    <div id="thread" class="flex-1 overflow-y-auto px-4 py-4" style="max-height: 26rem"
+         hx-get="{% url 'comms:conversation' active.pk %}" hx-trigger="every 5s" hx-swap="innerHTML">
+      {% include "comms/_messages.html" %}
+    </div>
+    <form class="flex items-end gap-2 border-t border-rule p-3" hx-post="{% url 'comms:conversation' active.pk %}" hx-target="#thread" hx-swap="innerHTML"
+          hx-on::after-request="this.reset(); document.getElementById('thread').scrollTop = 1e6">
+      {% csrf_token %}
+      <label class="sr-only" for="body">Message</label>
+      <textarea id="body" name="body" rows="1" class="field min-h-10 flex-1 resize-none !py-2" placeholder="Write a message" required
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"></textarea>
+      <button class="btn btn-primary !h-10" aria-label="Send">{% icon "send" 16 %}</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="grid place-items-center p-10 text-center text-ink-2">
+    <div>{% icon "messages-square" 28 "mx-auto text-ink-3" %}<p class="mt-2">Pick a conversation, or start a new one.</p></div>
+  </section>
+  {% endif %}
+</div>
+<script>document.addEventListener("DOMContentLoaded",()=>{const t=document.getElementById("thread");if(t)t.scrollTop=1e6});</script>
+{% endblock %}

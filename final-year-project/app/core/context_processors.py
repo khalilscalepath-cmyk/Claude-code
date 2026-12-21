@@ -11,11 +11,12 @@ NAV = {
         ("Announcements", "megaphone", "comms:announcements"),
         ("Timetable", "calendar-days", "academics:timetable"),
         ("Messages", "messages-square", "comms:inbox"),
-        ("Attendance", "scan-qr-code", "attendance:mine"),
+        ("Meetings", "video", "comms:meetings"),
+        ("Attendance", "scan-qr-code", "academics:attendance_mine"),
         ("Study assistant", "book-open-text", "ai:study"),
-        ("Library", "library-big", "library:index"),
-        ("Fees", "wallet", "fees:statement"),
-        ("Complaints", "flag", "crm:my_tickets"),
+        ("Library", "library-big", "academics:library"),
+        ("Fees", "wallet", "services:fees"),
+        ("Complaints", "flag", "services:my_tickets"),
     ],
     "lecturer": [
         ("Overview", "layout-dashboard", "core:home"),
@@ -23,28 +24,31 @@ NAV = {
         ("Announcements", "megaphone", "comms:announcements"),
         ("Timetable", "calendar-days", "academics:timetable"),
         ("Messages", "messages-square", "comms:inbox"),
+        ("Meetings", "video", "comms:meetings"),
         ("Assignments", "clipboard-check", "academics:assignments"),
-        ("Attendance", "scan-qr-code", "attendance:sessions"),
+        ("Attendance", "scan-qr-code", "academics:attendance_sessions"),
         ("Early warning", "triangle-alert", "academics:early_warning"),
-        ("Library", "library-big", "library:index"),
-        ("Complaints", "flag", "crm:inbox"),
+        ("Library", "library-big", "academics:library"),
+        ("Tickets", "flag", "services:crm"),
     ],
     "staff": [
         ("Overview", "layout-dashboard", "core:home"),
-        ("CRM inbox", "inbox", "crm:inbox"),
-        ("Admissions leads", "school", "crm:leads"),
-        ("Fee records", "wallet", "fees:records"),
+        ("CRM inbox", "inbox", "services:crm"),
+        ("Admissions leads", "school", "services:leads"),
+        ("Fee records", "wallet", "services:fee_records"),
+        ("Knowledge base", "book-open-text", "ai:knowledge"),
         ("Messages", "messages-square", "comms:inbox"),
         ("Announcements", "megaphone", "comms:announcements"),
     ],
     "admin": [
         ("Overview", "layout-dashboard", "core:home"),
         ("Announcements", "megaphone", "comms:announcements"),
-        ("CRM inbox", "inbox", "crm:inbox"),
+        ("CRM inbox", "inbox", "services:crm"),
         ("Early warning", "triangle-alert", "academics:early_warning"),
-        ("Fee records", "wallet", "fees:records"),
-        ("Library", "library-big", "library:index"),
-        ("People and data", "users", "admin:index"),
+        ("Fee records", "wallet", "services:fee_records"),
+        ("Knowledge base", "book-open-text", "ai:knowledge"),
+        ("Library", "library-big", "academics:library"),
+        ("People and data", "users", "core:people"),
     ],
 }
 
@@ -67,5 +71,14 @@ def navigation(request):
         href = _href(url_name)
         current = bool(href) and (path == href if href == "/" else path.startswith(href))
         items.append({"label": label, "icon": icon_name, "href": href, "current": current})
+    if user.is_office_staff:
+        office = user.office_staff.office.name
+        hide = set()
+        if office != "Bursary":
+            hide.add("Fee records")
+        if office != "Admissions":
+            hide.add("Admissions leads")
+        items = [i for i in items if i["label"] not in hide]
     context["nav_items"] = items
+    context["unread_notifications"] = user.notifications.filter(is_read=False).count()
     return context

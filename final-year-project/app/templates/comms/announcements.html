@@ -1,0 +1,42 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Announcements" title="Notices" sub="Course notices and faculty-wide notices in one place, newest first." %}
+<div class="mt-7 grid gap-6 {% if form %}lg:grid-cols-[1fr_22rem]{% endif %}">
+  <div class="min-w-0">
+    {% if offerings %}
+    <div class="mb-4 flex flex-wrap gap-1.5 text-sm">
+      <a href="?" class="rounded-full border px-3 py-1 {% if not course %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet hover:border-forest-600{% endif %}">All</a>
+      {% for o in offerings %}<a href="?course={{ o.pk }}" class="rounded-full border px-3 py-1 font-mono text-xs leading-5 {% if course == o.pk|stringformat:'s' %}border-forest-700 bg-forest-800 text-sheet{% else %}border-rule bg-sheet hover:border-forest-600{% endif %}">{{ o.code }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    <ol class="panel rows">
+      {% for n in items %}
+      <li class="px-5 py-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+          {% if n.offering %}<span class="tag tag-neutral">{{ n.offering.code }}</span>{% else %}<span class="tag tag-ok">Whole faculty</span>{% endif %}
+          <span>{{ n.author.full_name }}</span><span>·</span><time datetime="{{ n.created_at|date:'c' }}" title="{{ n.created_at|date:'D j M Y, H:i' }}">{{ n.created_at|naturaltime }}</time>
+        </div>
+        <h2 class="mt-1.5 font-sans text-base font-semibold text-ink">{{ n.title }}</h2>
+        <div class="mt-1 text-[0.95rem] leading-relaxed text-ink-2">{{ n.body|linebreaksbr }}</div>
+      </li>
+      {% empty %}<li class="px-5 py-6 text-ink-2">No notices yet.</li>{% endfor %}
+    </ol>
+  </div>
+  {% if form %}
+  <form method="post" class="panel h-fit lg:sticky lg:top-20">
+    {% csrf_token %}
+    <div class="panel-head"><h2 class="panel-title">Post a notice</h2></div>
+    <div class="panel-body space-y-3">
+      <div><label class="label" for="id_offering">Send to</label>
+        <select class="field" id="id_offering" name="offering">{% for v, l in form.offering.field.choices %}<option value="{{ v|default:'' }}">{{ l }}</option>{% endfor %}</select></div>
+      <div><label class="label" for="id_title">Title</label><input class="field" id="id_title" name="title" maxlength="140" required value="{{ form.title.value|default:'' }}"></div>
+      <div><label class="label" for="id_body">Message</label><textarea class="field" id="id_body" name="body" rows="5" required>{{ form.body.value|default:'' }}</textarea></div>
+      <p class="field-help">Everyone it goes to gets a notification. Class changes are better made on the class itself, from the timetable.</p>
+      <button class="btn btn-primary w-full">{% icon "send" 15 %} Post</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

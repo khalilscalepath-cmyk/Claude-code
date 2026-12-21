@@ -1,0 +1,24 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Admissions leads{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Admissions" title="Leads from enquiry to visit" sub="Every applicant who talks to the admissions advisor and asks for a visit lands here with the advisor's summary." %}
+<div class="mt-7 grid gap-5 lg:grid-cols-3">
+  {% for label, items in stages %}
+  <section>
+    <h2 class="flex items-center justify-between px-1 font-sans text-sm font-semibold text-ink-2">{{ label }} <span class="font-mono text-xs text-ink-3">{{ items|length }}</span></h2>
+    <div class="mt-2 space-y-3">
+      {% for t in items %}
+      <a href="{% url 'services:ticket' t.pk %}" class="panel block p-3.5 hover:border-forest-600">
+        <p class="font-medium">{{ t.contact_name }}</p>
+        <p class="code text-xs text-ink-3">{{ t.contact_phone }}</p>
+        <p class="mt-1.5 text-sm text-ink-2">{{ t.subject }}</p>
+        {% with first=t.replies.all.0 %}{% if first %}<p class="mt-2 line-clamp-3 border-l-2 border-dusk-100 pl-2 text-xs text-ink-3">{{ first.body }}</p>{% endif %}{% endwith %}
+        <p class="mt-2 text-xs text-ink-3">{{ t.created_at|naturaltime }}</p>
+      </a>
+      {% empty %}<p class="rounded-md border border-dashed border-rule-strong px-3 py-4 text-center text-sm text-ink-3">None</p>{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Upload notes{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow=off.code title="Upload course notes" sub="Students see the title in the course page. The study assistant splits the text into short passages and answers only from them." %}
+<form method="post" enctype="multipart/form-data" class="panel mt-7 max-w-3xl">
+  {% csrf_token %}
+  <div class="panel-body space-y-4">
+    <div><label class="label" for="id_title">Title</label><input class="field" id="id_title" name="title" required placeholder="Week 8 notes: Test automation" value="{{ form.title.value|default:'' }}"></div>
+    <div><label class="label" for="id_text">Notes text</label><textarea class="field font-mono text-sm" id="id_text" name="text" rows="14" required>{{ form.text.value|default:'' }}</textarea>
+      <p class="field-help">{{ form.text.help_text }}</p></div>
+    <div><label class="label" for="id_file">Original file (optional)</label><input type="file" id="id_file" name="file" class="block text-sm"></div>
+  </div>
+  <div class="flex justify-end gap-2 border-t border-rule px-4 py-3"><a class="btn btn-quiet" href="{% url 'academics:course' off.pk %}">Cancel</a><button class="btn btn-primary">{% icon "upload" 15 %} Upload</button></div>
+</form>
+{% endblock %}

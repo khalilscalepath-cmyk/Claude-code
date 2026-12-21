@@ -1,0 +1,19 @@
+{% load ui %}
+{% regroup msgs by sent_at.date as days %}
+{% for day in days %}
+<p class="my-3 text-center"><span class="eyebrow rounded-full bg-sheet-2 px-2 py-0.5">{{ day.grouper|date:"l j F" }}</span></p>
+<ul class="space-y-2.5">
+  {% for m in day.list %}
+  {% if m.sender == user %}
+  <li class="flex justify-end"><div class="max-w-[78%] rounded-lg rounded-br-sm bg-forest-800 px-3 py-2 text-sm text-sheet">{{ m.body|linebreaksbr }}<span class="mt-0.5 block text-right font-mono text-[0.62rem] text-forest-200">{{ m.sent_at|date:"H:i" }}</span></div></li>
+  {% else %}
+  <li class="flex gap-2"><span class="avatar !h-7 !w-7 !text-[0.62rem]">{{ m.sender.initials }}</span>
+    <div class="max-w-[78%] rounded-lg rounded-bl-sm border border-rule bg-sheet-2 px-3 py-2 text-sm">
+      <span class="block text-xs font-medium {% if m.sender.is_lecturer %}text-forest-700{% else %}text-ink-2{% endif %}">{{ m.sender.full_name }}{% if m.sender.is_lecturer %} · Lecturer{% endif %}</span>
+      {{ m.body|linebreaksbr }}<span class="mt-0.5 block font-mono text-[0.62rem] text-ink-3">{{ m.sent_at|date:"H:i" }}</span></div></li>
+  {% endif %}
+  {% endfor %}
+</ul>
+{% empty %}
+<p class="py-10 text-center text-sm text-ink-3">No messages yet. Say hello.</p>
+{% endfor %}

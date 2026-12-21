@@ -1,0 +1,38 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Attendance" title="Take attendance" sub="Open a class and show the code on the projector. It changes every 15 seconds, so a photo sent to someone outside the room stops working almost at once." %}
+<div class="mt-7 grid gap-6 lg:grid-cols-2">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Today</h2></div>
+    <ul class="rows">
+      {% for c in today %}
+      <li class="flex items-center justify-between gap-3 px-4 py-3">
+        <span><span class="block font-medium">{{ c.offering.code }} <span class="font-mono text-sm font-normal text-ink-2">{{ c.starts_at|date:"H:i" }}</span></span>
+          <span class="text-xs text-ink-3">{% if c.mode == "online" %}Online{% else %}{{ c.venue }}{% endif %} · {{ c.attendance.count }} present</span></span>
+        <a class="btn btn-primary btn-sm" href="{% url 'academics:attendance_live' c.pk %}">{% icon "scan-qr-code" 15 %} Show code</a>
+      </li>
+      {% empty %}<li class="px-4 py-3 text-ink-2">No classes today.</li>{% endfor %}
+    </ul>
+    {% if upcoming %}
+    <div class="border-t border-rule px-4 py-3">
+      <p class="eyebrow">Coming up</p>
+      <ul class="mt-2 space-y-1 text-sm">{% for c in upcoming %}<li class="flex justify-between"><span>{{ c.offering.code }}</span><span class="font-mono text-ink-2">{{ c.starts_at|date:"D j M, H:i" }}</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Recent classes</h2></div>
+    <table class="ledger">
+      <thead><tr><th>Class</th><th>Date</th><th class="num">Present</th></tr></thead>
+      <tbody>
+      {% for c in recent %}
+        {% percent_of c.attendance.count c.offering.enrolments.count as pct %}
+        <tr><td class="code">{{ c.offering.code }}</td><td>{{ c.starts_at|date:"D j M, H:i" }}</td><td class="num">{{ c.attendance.count }} <span class="text-ink-3">({{ pct }}%)</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

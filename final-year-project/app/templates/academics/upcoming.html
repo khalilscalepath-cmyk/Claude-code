@@ -1,0 +1,64 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Upcoming{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Upcoming" title="What's due, and when" sub="Every assignment across your courses, nearest first. You get a reminder four days before, one day before and on the day, until you submit." %}
+
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem]">
+  <section class="panel min-w-0">
+    <div class="panel-head"><h2 class="panel-title">To hand in</h2><span class="eyebrow">{{ pending|length }} open</span></div>
+    {% if pending %}
+    <ul class="rows">
+      {% for a in pending %}
+      {% with tone=a.due_at|urgency %}
+      <li>
+        <a href="{% url 'academics:assignment' a.pk %}" class="block px-4 py-3.5 hover:bg-sheet-2">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="code text-xs text-ink-3">{{ a.offering.code }} · {{ a.offering.course.title }}</p>
+              <p class="mt-0.5 font-medium text-ink">{{ a.title }}</p>
+              <p class="mt-0.5 text-xs text-ink-3">Due {{ a.due_at|date:"l j F, H:i" }} · {{ a.max_score }} marks</p>
+            </div>
+            <span class="tag shrink-0 {% if tone == 'late' %}tag-late{% elif tone == 'soon' %}tag-soon{% else %}tag-neutral{% endif %}">{{ a.due_at|days_left }}</span>
+          </div>
+        </a>
+      </li>
+      {% endwith %}
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="panel-body text-ink-2">Nothing to hand in. New work shows here the moment a lecturer posts it.</p>
+    {% endif %}
+    {% if done %}
+    <div class="border-t border-rule px-4 py-3">
+      <p class="eyebrow">Recently submitted</p>
+      <ul class="mt-2 space-y-1.5">
+        {% for a in done %}<li class="flex items-center gap-2 text-sm text-ink-2">{% icon "circle-check" 15 "text-forest-600" %} <span class="code text-xs">{{ a.offering.code }}</span> {{ a.title }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="space-y-6">
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Next classes</h2></div>
+      <ul class="rows">
+        {% for c in classes %}
+        <li class="px-4 py-3">
+          <p class="text-sm font-medium">{{ c.offering.code }} <span class="font-normal text-ink-2">{{ c.starts_at|date:"D j M, H:i" }}</span></p>
+          <p class="text-xs {% if c.mode == 'online' %}text-dusk-700{% else %}text-ink-3{% endif %}">{% if c.mode == "online" %}Online{% else %}{{ c.venue }}{% endif %}{% if c.status == "moved" %} · changed{% endif %}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Meetings</h2></div>
+      <ul class="rows">
+        {% for m in meetings %}
+        <li class="px-4 py-3 text-sm"><p class="font-medium">{% if m.organiser == user %}{{ m.invitee.full_name }}{% else %}{{ m.organiser.full_name }}{% endif %}</p><p class="text-xs text-ink-3">{{ m.starts_at|date:"D j M, H:i" }} · {{ m.get_status_display }}</p></li>
+        {% empty %}<li class="px-4 py-3 text-sm text-ink-2">None booked. <a class="text-forest-700 hover:underline" href="{% url 'comms:meetings' %}">Book one</a></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% load ui %}
+<div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">
+  <section class="panel p-5 text-center">
+    <div class="mx-auto aspect-square w-full max-w-[22rem] rounded-md bg-sheet p-2 [&_svg]:h-full [&_svg]:w-full [&_path]:fill-forest-950">{{ qr_svg|safe }}</div>
+    <div class="meter mx-auto mt-4 max-w-[22rem]"><span class="qr-countdown" style="width:100%; animation-duration: {{ window }}s"></span></div>
+    <p class="mt-2 text-sm text-ink-2">Scan with your phone while signed in. A new code appears every {{ window }} seconds.</p>
+    <p class="mt-1 break-all font-mono text-[0.65rem] text-ink-3">{{ scan_url }}</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Present</h2>
+      <span class="font-mono text-lg text-forest-800">{{ present|length }} <span class="text-sm text-ink-3">of {{ enrolled }}</span></span>
+    </div>
+    <ul class="rows max-h-[26rem] overflow-y-auto">
+      {% for r in present %}
+      <li class="flex items-center gap-3 px-4 py-2 text-sm"><span class="avatar !h-7 !w-7 !text-[0.65rem]">{{ r.student.user.initials }}</span><span class="flex-1">{{ r.student.user.full_name }}</span><span class="code text-xs text-ink-3">{{ r.scanned_at|date:"H:i:s" }}</span></li>
+      {% empty %}<li class="px-4 py-6 text-center text-ink-2">Waiting for the first scan.</li>{% endfor %}
+    </ul>
+  </section>
+</div>

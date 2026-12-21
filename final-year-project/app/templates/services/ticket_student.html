@@ -1,0 +1,18 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}{{ t.reference }}{% endblock %}
+{% block content %}
+<div class="border-b border-rule pb-5">
+  <p class="eyebrow"><a class="hover:underline" href="{% url 'services:my_tickets' %}">Complaints</a> / <span class="code">{{ t.reference }}</span></p>
+  <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ t.subject }}</h1>
+  <p class="mt-1 text-ink-2">{{ t.office.name }} · {{ t.get_status_display }} · reply due by {{ t.due_at|date:"l j F" }}{% if t.escalated %} · escalated to the head of office{% endif %}</p>
+</div>
+<div class="mt-7 max-w-3xl">
+  {% with student_view=True %}{% include "services/_thread.html" %}{% endwith %}
+  {% if t.status != "resolved" %}
+  <form method="post" class="mt-6 flex items-end gap-2">{% csrf_token %}
+    <textarea class="field flex-1" name="body" rows="2" placeholder="Add more detail" required></textarea>
+    <button class="btn btn-primary !h-10">Send</button></form>
+  {% else %}<p class="mt-6 flex items-center gap-2 text-forest-700">{% icon "circle-check" 17 %} This ticket is resolved.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+{% with tone=a.due_at|urgency %}
+<div class="border-b border-rule pb-5">
+  <p class="eyebrow"><a class="hover:underline" href="{% url 'academics:course' a.offering.pk %}">{{ a.offering.code }}</a> / Assignment</p>
+  <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ a.title }}</h1>
+  <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+    <span>Due {{ a.due_at|date:"l j F Y, H:i" }}</span><span class="text-rule-strong">·</span><span>{{ a.max_score }} marks</span>
+    {% if not mine %}<span class="tag {% if tone == 'late' %}tag-late{% elif tone == 'soon' %}tag-soon{% else %}tag-neutral{% endif %}">{{ a.due_at|days_left }}</span>{% endif %}
+  </div>
+</div>
+<div class="mt-7 grid gap-6 lg:grid-cols-[1fr_20rem]">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">Instructions</h2><span class="text-xs text-ink-3">{{ a.offering.lecturer.user.full_name }}</span></div>
+    <div class="panel-body prose-miu leading-relaxed">{{ a.instructions|linebreaks }}</div>
+    <div class="border-t border-rule px-4 py-3 text-sm text-ink-2">
+      Stuck? The <a class="text-forest-700 underline" href="{% url 'ai:study_course' a.offering.pk %}">study assistant</a> can point you to the right part of the notes. It gives hints for assignment questions, not answers.
+    </div>
+  </section>
+  <section class="panel h-fit">
+    <div class="panel-head"><h2 class="panel-title">Your submission</h2></div>
+    {% if mine %}
+    <div class="panel-body space-y-2">
+      <p class="flex items-center gap-1.5 text-forest-700">{% icon "circle-check" 17 %} Submitted {{ mine.submitted_at|date:"D j M, H:i" }}</p>
+      {% if mine.is_late %}<p class="tag tag-late">Submitted after the deadline</p>{% endif %}
+      {% if mine.score is not None %}
+        <p class="mt-3 eyebrow">Score</p><p class="font-display text-3xl font-semibold text-forest-900">{{ mine.score|floatformat:"-1" }} <span class="text-lg text-ink-3">/ {{ a.max_score }}</span></p>
+        {% if mine.feedback %}<p class="eyebrow mt-3">Feedback</p><p class="text-sm">{{ mine.feedback }}</p>{% endif %}
+      {% else %}<p class="text-sm text-ink-2">Not graded yet. You'll get a notification when it is.</p>{% endif %}
+    </div>
+    {% else %}
+    <form method="post" enctype="multipart/form-data" class="panel-body space-y-3">
+      {% csrf_token %}
+      <label class="label" for="id_file">Your work (PDF)</label>
+      <input class="block w-full text-sm file:mr-3 file:rounded file:border file:border-rule-strong file:bg-sheet file:px-3 file:py-1.5 file:text-sm" type="file" id="id_file" name="file" accept=".pdf,.doc,.docx">
+      <button class="btn btn-primary w-full">{% icon "upload" 15 %} Submit</button>
+      <p class="field-help">Submitting stops the reminders for this assignment.</p>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endwith %}
+{% endblock %}

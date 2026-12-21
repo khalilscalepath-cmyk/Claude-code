@@ -38,7 +38,7 @@
           <span class="avatar">{{ user.initials }}</span>
           <div class="min-w-0 flex-1 leading-tight">
             <p class="truncate text-sm text-sheet">{{ user.display_name }}</p>
-            <p class="truncate font-mono text-[0.68rem] text-forest-200/70">{{ user.username }}</p>
+            <p class="truncate font-mono text-[0.68rem] text-forest-200/70">{{ user.login_id }}</p>
           </div>
           <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
@@ -58,9 +58,9 @@
         <p class="eyebrow hidden sm:block">{{ MIU_SESSION }} session <span class="mx-1.5 text-rule-strong">/</span> {{ MIU_SEMESTER }}</p>
         <div class="ml-auto flex items-center gap-1">
           {% block header_actions %}{% endblock %}
-          <a href="#" class="relative rounded p-2 text-ink-2 hover:bg-sheet hover:text-forest-900" aria-label="Notifications">
+          <a href="{% url 'comms:notifications' %}" class="relative rounded p-2 text-ink-2 hover:bg-sheet hover:text-forest-900" aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
             {% icon "bell" 18 %}
-            {% if unread_notifications %}<span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-ochre-500 ring-2 ring-paper"></span>{% endif %}
+            {% if unread_notifications %}<span class="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ochre-500 px-1 font-mono text-[0.6rem] font-medium text-sheet ring-2 ring-paper">{{ unread_notifications }}</span>{% endif %}
           </a>
         </div>
       </div>

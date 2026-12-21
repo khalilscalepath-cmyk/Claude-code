@@ -1,0 +1,43 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow"><a class="hover:underline" href="{% url 'academics:course' a.offering.pk %}">{{ a.offering.code }}</a> / Assignment</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ a.title }}</h1>
+    <p class="mt-1 text-ink-2">Due {{ a.due_at|date:"l j F, H:i" }} · {{ a.max_score }} marks</p>
+  </div>
+  <div class="flex gap-6 text-right">
+    <div><p class="eyebrow">Submitted</p><p class="font-mono text-lg">{{ count }} / {{ roster|length }}</p></div>
+    <div><p class="eyebrow">Graded</p><p class="font-mono text-lg">{{ graded }} / {{ count }}</p></div>
+  </div>
+</div>
+<details class="panel mt-6"><summary class="cursor-pointer px-4 py-3 text-sm text-ink-2">Instructions</summary><div class="border-t border-rule px-4 py-3 text-sm">{{ a.instructions|linebreaks }}</div></details>
+
+<div class="panel mt-6 overflow-x-auto">
+  <table class="ledger">
+    <thead><tr><th>Student</th><th>Submitted</th><th>Score</th><th>Feedback</th><th></th></tr></thead>
+    <tbody>
+    {% for s, sub in roster %}
+      <tr id="{% if sub %}sub-{{ sub.pk }}{% endif %}">
+        <td><span class="block">{{ s.user.full_name }}</span><span class="code text-xs text-ink-3">{{ s.matric_no }}</span></td>
+        {% if sub %}
+        <td class="whitespace-nowrap text-sm">{{ sub.submitted_at|date:"j M, H:i" }}{% if sub.is_late %} <span class="tag tag-late ml-1">Late</span>{% endif %}</td>
+        <td colspan="3">
+          <form method="post" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}<input type="hidden" name="submission" value="{{ sub.pk }}">
+            <input class="field !h-8 !w-20 font-mono text-sm" name="score" type="number" step="0.5" min="0" max="{{ a.max_score }}" value="{{ sub.score|default_if_none:''|floatformat:'-1' }}" aria-label="Score for {{ s.user.full_name }}">
+            <input class="field !h-8 min-w-48 flex-1 text-sm" name="feedback" value="{{ sub.feedback }}" placeholder="Short feedback" aria-label="Feedback">
+            <button class="btn btn-secondary btn-sm">{% if sub.score is not None %}Update{% else %}Save{% endif %}</button>
+          </form>
+        </td>
+        {% else %}
+        <td colspan="4" class="text-sm {% if a.due_at < now %}text-brick-700{% else %}text-ink-3{% endif %}">{% if a.due_at < now %}Not submitted{% else %}Not yet{% endif %}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

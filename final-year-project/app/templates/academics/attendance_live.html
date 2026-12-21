@@ -1,0 +1,15 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Attendance {{ cs.offering.code }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow"><a class="hover:underline" href="{% url 'academics:attendance_sessions' %}">Attendance</a> / {{ cs.starts_at|date:"D j M, H:i" }}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ cs.offering.code }} {{ cs.offering.course.title }}</h1>
+  </div>
+  <p class="text-sm text-ink-2">{% if cs.mode == "online" %}Online class{% else %}{{ cs.venue }}{% endif %}</p>
+</div>
+<div id="live" hx-get="{% url 'academics:attendance_qr' cs.pk %}" hx-trigger="every {{ window }}s" hx-swap="innerHTML" class="mt-7">
+  {% include "academics/_attendance_qr.html" %}
+</div>
+{% endblock %}

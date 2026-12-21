@@ -1,0 +1,14 @@
+{% load ui humanize %}
+<li>
+  <a href="{% url 'services:ticket' t.pk %}" class="grid grid-cols-[auto_1fr_auto] items-start gap-3 px-4 py-3 hover:bg-sheet-2">
+    <span class="mt-0.5 code text-xs text-ink-3">{{ t.reference }}</span>
+    <span class="min-w-0">
+      <span class="block truncate text-sm font-medium text-ink">{{ t.subject }}</span>
+      <span class="block text-xs text-ink-3">{{ t.get_category_display }} · {{ t.requester }} · {{ t.created_at|naturaltime }}</span>
+    </span>
+    {% if t.is_overdue %}<span class="tag tag-late">{% if t.escalated %}Escalated{% else %}Overdue{% endif %}</span>
+    {% elif t.status == "new" %}<span class="tag tag-soon">New</span>
+    {% elif t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>
+    {% else %}<span class="tag tag-neutral">Reply by {{ t.due_at|date:"j M" }}</span>{% endif %}
+  </a>
+</li>

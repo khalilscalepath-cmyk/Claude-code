@@ -1,0 +1,22 @@
+{% extends "app_shell.html" %}
+{% load ui humanize %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow="Notifications" title="What's new for you" %}
+<ul class="panel rows mt-7 max-w-3xl">
+  {% for n in items %}
+  <li>
+    <a href="{% url 'comms:open_notification' n.pk %}" class="flex items-start gap-3 px-4 py-3 hover:bg-sheet-2">
+      <span class="mt-0.5 {% if n.pk in unread %}text-ochre-600{% else %}text-ink-3{% endif %}">
+        {% if n.kind == "reminder" %}{% icon "clock-3" 17 %}{% elif n.kind == "class_change" %}{% icon "calendar-days" 17 %}{% elif n.kind == "message" %}{% icon "messages-square" 17 %}{% elif n.kind == "grade" %}{% icon "circle-check" 17 %}{% elif n.kind == "ticket" %}{% icon "flag" 17 %}{% elif n.kind == "meeting" %}{% icon "video" 17 %}{% else %}{% icon "megaphone" 17 %}{% endif %}
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm {% if n.pk in unread %}font-medium text-ink{% else %}text-ink-2{% endif %}">{{ n.message }}</span>
+        <span class="text-xs text-ink-3">{{ n.get_kind_display }} · {{ n.created_at|naturaltime }}</span>
+      </span>
+      {% if n.pk in unread %}<span class="mt-1.5 h-2 w-2 rounded-full bg-ochre-500" aria-label="Unread"></span>{% endif %}
+    </a>
+  </li>
+  {% empty %}<li class="px-4 py-6 text-ink-2">Nothing yet.</li>{% endfor %}
+</ul>
+{% endblock %}

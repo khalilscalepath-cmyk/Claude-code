@@ -1,0 +1,20 @@
+{% load ui %}
+{% if empty %}{% else %}
+<div class="flex justify-end"><p class="max-w-[80%] rounded-lg rounded-br-sm bg-forest-800 px-3.5 py-2 text-sm text-sheet">{{ turn.q }}</p></div>
+<div class="flex gap-3">
+  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-ochre-100 text-ochre-700">{% icon "book-open-text" 16 %}</span>
+  <div class="min-w-0 flex-1">
+    {% if turn.assignment %}
+    <p class="mb-2 inline-flex items-center gap-1.5 rounded-md border border-ochre-200 bg-ochre-100/60 px-2.5 py-1 text-xs text-ochre-700">{% icon "lock" 13 %} Hints only: this matches “{{ turn.assignment }}”</p>
+    {% endif %}
+    <div class="prose-miu text-[0.95rem] leading-relaxed text-ink">{{ turn.a|minimd }}</div>
+    {% if turn.sources %}
+    <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <span class="eyebrow">From</span>
+      {% for s in turn.sources %}<span class="tag tag-neutral">{% icon "file-text" 11 %} {{ s }}</span>{% endfor %}
+    </div>
+    {% endif %}
+    <p class="mt-1.5 font-mono text-[0.62rem] uppercase tracking-wider text-ink-3">{{ turn.at }} · {% if turn.mode == "claude" %}Claude, grounded in course notes{% else %}offline demo mode{% endif %}</p>
+  </div>
+</div>
+{% endif %}

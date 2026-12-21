@@ -1,0 +1,26 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div><p class="eyebrow">Lecturer</p><h1 class="mt-1.5 text-[1.85rem] leading-tight">Assignments</h1>
+    <p class="mt-1 text-ink-2">Students get reminders four days before, one day before and on the due day until they submit.</p></div>
+  <a class="btn btn-primary" href="{% url 'academics:assignment_new' %}">{% icon "plus" 16 %} New assignment</a>
+</div>
+<div class="panel mt-7 overflow-x-auto">
+  <table class="ledger">
+    <thead><tr><th>Course</th><th>Assignment</th><th>Due</th><th class="num">Submitted</th><th>Marking</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="code text-ink-3">{{ r.a.offering.code }}</td>
+        <td><a class="font-medium hover:underline" href="{% url 'academics:assignment' r.a.pk %}">{{ r.a.title }}</a></td>
+        <td class="whitespace-nowrap">{{ r.a.due_at|date:"D j M" }}{% if r.a.due_at > now %} <span class="tag tag-neutral ml-1">{{ r.a.due_at|days_left }}</span>{% endif %}</td>
+        <td class="num">{{ r.subs }} / {{ r.enrolled }}</td>
+        <td>{% if r.a.due_at > now %}<span class="text-xs text-ink-3">Open</span>{% elif r.ungraded %}<span class="tag tag-soon">{{ r.ungraded }} to mark</span>{% else %}<span class="tag tag-ok">Done</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

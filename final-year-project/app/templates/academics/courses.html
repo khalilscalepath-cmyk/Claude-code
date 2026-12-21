@@ -1,0 +1,32 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}My courses{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with eyebrow=MIU_SESSION|add:" · first semester" title="My courses" %}
+<div class="mt-7 grid gap-4 md:grid-cols-2">
+  {% for r in rows %}
+  <a href="{% url 'academics:course' r.offering.pk %}" class="panel group block p-5 hover:border-forest-600">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="code text-ink-3">{{ r.offering.code }} · {{ r.offering.course.credit_units }} units</p>
+        <h2 class="mt-1 text-lg leading-snug group-hover:text-forest-700">{{ r.offering.course.title }}</h2>
+        <p class="mt-1 text-sm text-ink-2">{{ r.offering.lecturer.user.full_name }}</p>
+      </div>
+      {% if r.standing %}
+        {% if r.standing.flag == "red" %}<span class="tag tag-late">Needs attention</span>{% elif r.standing.flag == "amber" %}<span class="tag tag-soon">Watch</span>{% endif %}
+      {% elif r.flagged %}<span class="tag tag-soon">{{ r.flagged }} flagged</span>{% endif %}
+    </div>
+    <div class="mt-4 grid grid-cols-2 gap-4 border-t border-rule pt-3 text-sm">
+      {% if r.standing %}
+      <div><p class="eyebrow">Attendance</p><p class="font-mono {% if r.standing.attendance_percent < 75 %}text-brick-700{% endif %}">{{ r.standing.attendance_percent }}%</p></div>
+      <div><p class="eyebrow">CA average</p><p class="font-mono">{% if r.standing.ca_percent is not None %}{{ r.standing.ca_percent }}%{% else %}–{% endif %}</p></div>
+      {% else %}
+      <div><p class="eyebrow">Students</p><p class="font-mono">{{ r.students }}</p></div>
+      {% endif %}
+      <div class="{% if r.standing %}col-span-2{% endif %}"><p class="eyebrow">Next class</p>
+        <p>{% if r.next_class %}{{ r.next_class.starts_at|date:"D j M, H:i" }}{% if r.next_class.mode == "online" %} · online{% else %} · {{ r.next_class.venue }}{% endif %}{% else %}None scheduled{% endif %}</p></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Practice quiz{% endblock %}
+{% block content %}
+<div class="border-b border-rule pb-5">
+  <p class="eyebrow"><a class="hover:underline" href="{% url 'ai:study_course' off.pk %}">Study assistant</a> / {{ off.code }}</p>
+  <h1 class="mt-1.5 text-[1.85rem] leading-tight">Practice quiz</h1>
+  <p class="mt-1 max-w-[46rem] text-ink-2">Short questions written from your lecturer's notes. Testing yourself helps you remember more than reading the notes again. Nothing here counts towards your CA.</p>
+</div>
+
+{% if results %}
+<div class="mt-7 max-w-3xl">
+  <div class="panel flex items-center justify-between p-5">
+    <div><p class="eyebrow">Your score</p><p class="font-display text-4xl font-semibold text-forest-900">{{ right }} <span class="text-xl text-ink-3">/ {{ total }}</span></p></div>
+    <a class="btn btn-primary" href="?start=1&topic={{ topic|urlencode }}">Another quiz</a>
+  </div>
+  <ol class="mt-5 space-y-4">
+    {% for q in results %}
+    <li class="panel p-4">
+      <p class="font-medium">{{ forloop.counter }}. {{ q.question }}</p>
+      <ul class="mt-2 space-y-1 text-sm">
+        {% for o in q.options %}
+        <li class="flex items-center gap-2 rounded px-2 py-1 {% if forloop.counter0 == q.answer_index %}bg-forest-50 text-forest-800{% elif forloop.counter0 == q.picked %}bg-brick-100/60 text-brick-700{% endif %}">
+          {% if forloop.counter0 == q.answer_index %}{% icon "check" 14 %}{% elif forloop.counter0 == q.picked %}{% icon "x" 14 %}{% else %}<span class="w-[14px]"></span>{% endif %} {{ o }}</li>
+        {% endfor %}
+      </ul>
+      {% if not q.ok %}<p class="mt-2 border-l-2 border-ochre-500 pl-2 text-sm text-ink-2">{{ q.explanation }} <span class="text-ink-3">See {{ q.source }}.</span></p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+{% elif data %}
+  {% if data.questions %}
+  <form method="post" class="mt-7 max-w-3xl space-y-4">
+    {% csrf_token %}<input type="hidden" name="answers" value="1">
+    {% for q in data.questions %}
+    {% with qi=forloop.counter0 %}
+    <fieldset class="panel p-4">
+      <legend class="sr-only">Question {{ forloop.counter }}</legend>
+      <p class="font-medium">{{ forloop.counter }}. {{ q.question }}</p>
+      <div class="mt-2 space-y-1">
+        {% for o in q.options %}
+        <label class="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 text-sm hover:bg-sheet-2"><input type="radio" name="q{{ qi }}" value="{{ forloop.counter0 }}" class="accent-forest-700" required> {{ o }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endwith %}
+    {% endfor %}
+    <div class="flex items-center justify-between">
+      <p class="font-mono text-[0.65rem] uppercase tracking-wider text-ink-3">{% if data.mode == "claude" %}Written by Claude from the notes{% else %}Offline demo mode: built from definitions in the notes{% endif %}</p>
+      <button class="btn btn-primary">Check my answers</button>
+    </div>
+  </form>
+  {% else %}<p class="panel mt-7 max-w-3xl p-5 text-ink-2">There isn't enough in the notes on that topic to make a quiz. Try another topic or leave it blank.</p>{% endif %}
+{% else %}
+<form method="get" class="panel mt-7 max-w-xl p-5">
+  <input type="hidden" name="start" value="1">
+  <label class="label" for="topic">Topic (optional)</label>
+  <input class="field" id="topic" name="topic" value="{{ topic }}" placeholder="For example: boundary value analysis">
+  <p class="field-help">Leave it blank for questions across all the notes.</p>
+  <button class="btn btn-primary mt-4">{% icon "list-checks" 16 %} Start a 5-question quiz</button>
+</form>
+{% endif %}
+{% endblock %}

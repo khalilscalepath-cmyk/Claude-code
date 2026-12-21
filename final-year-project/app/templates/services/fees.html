@@ -1,0 +1,37 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Fees{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div><p class="eyebrow">Fee statement · {{ MIU_SESSION }}</p><h1 class="mt-1.5 text-[1.85rem] leading-tight">Your fees</h1>
+    <p class="mt-1 text-ink-2">Kept up to date by the Bursary from bank receipts. MIU Connect shows your records; it does not take payments.</p></div>
+  <a class="btn btn-secondary" href="{% url 'services:fees_download' %}">{% icon "download" 16 %} Download statement</a>
+</div>
+
+<div class="mt-7 grid gap-4 sm:grid-cols-3">
+  <div class="panel p-4"><p class="eyebrow">Charged</p><p class="mt-1 font-mono text-xl">{{ st.charged|naira }}</p></div>
+  <div class="panel p-4"><p class="eyebrow">Paid</p><p class="mt-1 font-mono text-xl text-forest-700">{{ st.paid|naira }}</p></div>
+  <div class="panel p-4 {% if st.balance > 0 %}border-brick-100{% endif %}"><p class="eyebrow">Balance</p>
+    <p class="mt-1 font-mono text-xl {% if st.balance > 0 %}text-brick-700{% else %}text-forest-700{% endif %}">{{ st.balance|naira }}</p>
+    <div class="meter mt-2"><span style="width: {{ st.paid_percent }}%"></span></div><p class="mt-1 text-xs text-ink-3">{{ st.paid_percent }}% paid</p></div>
+</div>
+
+<section class="panel mt-6 overflow-x-auto">
+  <div class="panel-head"><h2 class="panel-title">Statement</h2><span class="code text-xs text-ink-3">{{ student.matric_no }} · {{ student.user.full_name }}</span></div>
+  <table class="ledger">
+    <thead><tr><th>Date</th><th>Item</th><th>Reference</th><th class="num">Charge</th><th class="num">Payment</th></tr></thead>
+    <tbody>
+      {% for i in st.items %}
+      <tr><td class="text-ink-3">{{ MIU_SESSION }}</td><td>{{ i.description }}</td><td class="code text-ink-3">FEE-{{ i.pk|stringformat:"05d" }}</td><td class="num">{{ i.amount|naira }}</td><td></td></tr>
+      {% endfor %}
+      {% for p in st.payments %}
+      <tr><td class="whitespace-nowrap">{{ p.paid_on|date:"j M Y" }}</td><td>Payment received</td><td class="code text-ink-3">{{ p.receipt_no }}</td><td></td><td class="num text-forest-700">{{ p.amount|naira }}</td></tr>
+      {% endfor %}
+      <tr class="bg-sheet-2"><td></td><td class="font-semibold">Balance outstanding</td><td></td><td></td><td class="num font-semibold {% if st.balance > 0 %}text-brick-700{% endif %}">{{ st.balance|naira }}</td></tr>
+    </tbody>
+  </table>
+</section>
+{% if st.balance > 0 %}
+<p class="mt-4 text-sm text-ink-2">Paid recently and it isn't showing? Bring or upload your bank receipt to the Bursary, or <a class="text-forest-700 underline" href="{% url 'services:my_tickets' %}">raise a query</a> with the receipt number.</p>
+{% endif %}
+{% endblock %}
