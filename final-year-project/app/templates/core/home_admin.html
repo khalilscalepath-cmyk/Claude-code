@@ -2,26 +2,9 @@
 {% load ui humanize %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-  <div>
-    <p class="eyebrow">Faculty of Computing · {{ today|date:"l j F" }}</p>
-    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}</h1>
-    <p class="mt-1 text-ink-2">How the faculty stands this week, across courses and offices.</p>
-  </div>
-  <div class="flex gap-2">
-    <a class="btn btn-secondary" href="{% url 'core:people' %}">{% icon "upload" 16 %} Import people</a>
-    <a class="btn btn-primary" href="{% url 'comms:announcements' %}">{% icon "megaphone" 16 %} Faculty notice</a>
-  </div>
-</div>
+{% include "partials/hero.html" %}
 
-<div class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <div class="panel p-4"><p class="eyebrow">Students</p><p class="mt-1 font-display text-3xl font-semibold text-forest-900">{{ counts.students }}</p><p class="text-xs text-ink-3">{{ counts.lecturers }} lecturers, {{ counts.offerings }} courses</p></div>
-  <div class="panel p-4"><p class="eyebrow">Flagged students</p><p class="mt-1 flex items-baseline gap-4 font-display text-3xl font-semibold"><span class="text-brick-700">{{ counts.red }}<span class="ml-1 font-sans text-xs font-normal text-ink-3">red</span></span><span class="text-ochre-700">{{ counts.amber }}<span class="ml-1 font-sans text-xs font-normal text-ink-3">amber</span></span></p><p class="text-xs text-ink-3">course places flagged, all courses</p></div>
-  <div class="panel p-4"><p class="eyebrow">Open tickets</p><p class="mt-1 font-display text-3xl font-semibold text-forest-900">{{ counts.open_tickets }}</p><p class="text-xs text-ink-3">complaints, enquiries, call-backs, leads</p></div>
-  <div class="panel p-4 {% if counts.escalated %}border-brick-100{% endif %}"><p class="eyebrow">Escalated</p><p class="mt-1 font-display text-3xl font-semibold {% if counts.escalated %}text-brick-700{% else %}text-forest-900{% endif %}">{{ counts.escalated }}</p><p class="text-xs text-ink-3">past the reply deadline</p></div>
-</div>
-
-<div class="mt-6 grid gap-6 lg:grid-cols-2">
+<div class="mt-7 grid gap-6 lg:grid-cols-2 lg:items-start">
   <section class="panel">
     <div class="panel-head"><h2 class="panel-title">Tickets by office</h2><a class="text-sm text-forest-700 hover:underline" href="{% url 'services:crm' %}">CRM inbox</a></div>
     <table class="ledger">

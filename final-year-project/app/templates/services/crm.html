@@ -34,7 +34,7 @@
         <td class="whitespace-nowrap text-sm {% if t.is_overdue %}text-brick-700{% endif %}">{{ t.due_at|date:"D j M" }}</td>
         <td>{% if t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>{% elif t.escalated %}<span class="tag tag-late">Escalated</span>{% elif t.is_overdue %}<span class="tag tag-late">Overdue</span>{% elif t.status == "new" %}<span class="tag tag-soon">New</span>{% else %}<span class="tag tag-neutral">In progress</span>{% endif %}</td>
       </tr>
-    {% empty %}<tr><td colspan="6" class="py-6 text-center text-ink-2">Nothing here.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="6">{% empty_state "inbox" "Nothing in this view" "Every ticket here has been answered." %}</td></tr>{% endfor %}
     </tbody>
   </table>
 </section>

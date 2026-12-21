@@ -14,7 +14,7 @@
     <ul class="rows max-h-[26rem] overflow-y-auto">
       {% for r in present %}
       <li class="flex items-center gap-3 px-4 py-2 text-sm"><span class="avatar !h-7 !w-7 !text-[0.65rem]">{{ r.student.user.initials }}</span><span class="flex-1">{{ r.student.user.full_name }}</span><span class="code text-xs text-ink-3">{{ r.scanned_at|date:"H:i:s" }}</span></li>
-      {% empty %}<li class="px-4 py-6 text-center text-ink-2">Waiting for the first scan.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "scan-qr-code" "Waiting for the first scan" "Names appear here as students scan the code." %}</li>{% endfor %}
     </ul>
   </section>
 </div>

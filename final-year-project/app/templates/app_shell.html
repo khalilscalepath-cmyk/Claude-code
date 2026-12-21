@@ -18,6 +18,7 @@
       <nav class="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
         <ul class="space-y-0.5">
           {% for item in nav_items %}
+          {% if item.heading %}<li class="nav-group" role="presentation">{{ item.heading }}</li>{% else %}
           <li>
             {% if item.href %}
             <a class="nav-link" href="{{ item.href }}" {% if item.current %}aria-current="page"{% endif %}>
@@ -28,7 +29,7 @@
               {% icon item.icon 17 %}<span>{{ item.label }}</span><span class="soon">soon</span>
             </span>
             {% endif %}
-          </li>
+          </li>{% endif %}
           {% endfor %}
         </ul>
       </nav>

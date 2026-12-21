@@ -16,7 +16,7 @@ from comms.notifications import NotificationService
 from core.permissions import offerings_for, role_required
 from services.models import Ticket, TicketReply
 
-from .assistants import INTERESTS, SUBJECTS, AdmissionsAdvisor, Receptionist, StudyAssistant, model_enabled
+from .assistants import PROGRAMMES, INTERESTS, SUBJECTS, AdmissionsAdvisor, Receptionist, StudyAssistant, model_enabled
 from .models import Document
 from .retrieval import index_document
 
@@ -158,7 +158,7 @@ def visit(request):
     history = request.session.get("reception", [])
     return render(request, "ai/visit.html", {
         "history": history, "interests": INTERESTS, "subjects": SUBJECTS, "model_on": model_enabled(),
-        "offices": Office.objects.exclude(name="Admissions"),
+        "offices": Office.objects.exclude(name="Admissions"), "programme_count": len(PROGRAMMES),
     })
 
 

@@ -23,7 +23,7 @@
       </div>
       <span class="btn btn-quiet btn-sm text-ink-3" title="Files are not attached in the demo">{% icon "download" 15 %} PDF</span>
     </li>
-    {% empty %}<li class="px-4 py-6 text-center text-ink-2">Nothing matches “{{ q }}”. Try a course code or a shorter word.</li>{% endfor %}
+    {% empty %}<li>{% if q %}{% empty_state "search" "Nothing matches that search" "Try a course code or a shorter word." %}{% else %}{% empty_state "library-big" "No items yet" %}{% endif %}</li>{% endfor %}
   </ul>
 </div>
 {% endblock %}

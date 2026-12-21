@@ -1,0 +1,26 @@
+{# include with hero = {eyebrow, title, sub, figures: [{value, label, tone, href}], actions: [{label, icon, href, primary}]} #}
+{% load ui %}
+<section class="hero">
+  <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div class="min-w-0">
+      <p class="eyebrow">{{ hero.eyebrow }}</p>
+      <h1 class="mt-2 text-[1.9rem] leading-[1.1] sm:text-[2.25rem]">{{ hero.title }}</h1>
+      {% if hero.sub %}<p class="hero-sub mt-2 max-w-[40rem]">{{ hero.sub }}</p>{% endif %}
+    </div>
+    {% if hero.actions %}
+    <div class="flex flex-wrap gap-2">
+      {% for a in hero.actions %}<a class="btn {% if a.primary %}btn-primary{% else %}btn-secondary{% endif %}" href="{{ a.href }}">{% icon a.icon 16 %} {{ a.label }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% if hero.figures %}
+  <div class="figures" style="--n: {{ hero.figures|length }}">
+    {% for f in hero.figures %}
+    {% if f.href %}<a class="figure" href="{{ f.href }}">{% else %}<div class="figure">{% endif %}
+      <p class="figure-value {% if f.tone == 'late' %}is-late{% elif f.tone == 'soon' %}is-soon{% endif %}">{{ f.value }}</p>
+      <p class="figure-label">{{ f.label }}</p>
+    {% if f.href %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>

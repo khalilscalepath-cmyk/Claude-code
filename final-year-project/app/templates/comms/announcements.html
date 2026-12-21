@@ -21,7 +21,7 @@
         <h2 class="mt-1.5 font-sans text-base font-semibold text-ink">{{ n.title }}</h2>
         <div class="mt-1 text-[0.95rem] leading-relaxed text-ink-2">{{ n.body|linebreaksbr }}</div>
       </li>
-      {% empty %}<li class="px-5 py-6 text-ink-2">No notices yet.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "megaphone" "No notices yet" "Class changes and faculty news will show here as soon as they are posted." %}</li>{% endfor %}
     </ol>
   </div>
   {% if form %}

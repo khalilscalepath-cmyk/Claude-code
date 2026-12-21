@@ -2,28 +2,36 @@
 {% load static ui %}
 {% block title %}Faculty of Computing{% endblock %}
 {% block body %}
-<header class="border-b border-rule bg-sheet">
-  <div class="mx-auto flex h-16 max-w-[72rem] items-center justify-between px-5">
+<div class="relative isolate overflow-hidden bg-forest-900 text-forest-100"
+     style="background: radial-gradient(70% 90% at 85% 0%, rgb(40 107 83 / .65), transparent 60%), var(--color-forest-900)">
+  <img src="{% static 'img/network.svg' %}" alt="" class="pointer-events-none absolute -right-48 -top-10 -z-10 w-[40rem] max-w-none opacity-[0.08]">
+  <header class="mx-auto flex h-16 max-w-[72rem] items-center justify-between px-5">
     <a href="{% url 'ai:visit' %}" class="flex items-center gap-2.5">
-      <img src="{% static 'img/mark.svg' %}" alt="" width="30" height="30">
-      <span class="leading-tight"><span class="block font-display text-[1.05rem] font-semibold text-forest-950">Faculty of Computing</span>
-        <span class="block font-mono text-[0.6rem] uppercase tracking-[0.12em] text-ink-3">Mewar International University, Nigeria</span></span>
+      <img src="{% static 'img/mark.svg' %}" alt="" width="32" height="32">
+      <span class="leading-tight"><span class="block whitespace-nowrap font-display text-[1.08rem] font-semibold text-sheet">Faculty of Computing</span>
+        <span class="hidden font-mono text-[0.6rem] uppercase tracking-[0.12em] text-forest-200/75 sm:block">Mewar International University, Nigeria</span></span>
     </a>
-    <a class="btn btn-secondary btn-sm" href="{% url 'accounts:login' %}">Students and staff sign in</a>
-  </div>
-</header>
-
-<main class="mx-auto max-w-[72rem] px-5 pb-16">
-  <section class="grid gap-8 py-10 lg:grid-cols-[1fr_1fr] lg:items-end">
+    <a class="btn btn-sm border-forest-600 bg-transparent text-sheet hover:bg-forest-800" href="{% url 'accounts:login' %}">{% icon "lock" 14 %} <span class="sm:hidden">Sign in</span><span class="hidden sm:inline">Students and staff</span></a>
+  </header>
+  <section class="mx-auto grid max-w-[72rem] gap-8 px-5 pt-10 pb-28 lg:grid-cols-[1.15fr_1fr] lg:items-end">
     <div>
-      <p class="eyebrow">For parents, visitors and applicants</p>
-      <h1 class="mt-2 text-[2.2rem] leading-[1.12] sm:text-[2.6rem]">Ask us anything about the faculty, at any hour.</h1>
+      <p class="font-mono text-xs uppercase tracking-[0.16em] text-ochre-200">For parents, visitors and applicants</p>
+      <h1 class="mt-3 text-[2.4rem] leading-[1.06] text-sheet sm:text-[3rem]">Ask us anything about the Faculty of Computing, at any hour.</h1>
     </div>
-    <p class="text-ink-2 lg:pb-1.5">The desk below answers from information our offices have approved: fees, entry requirements, dates and contacts. If it can't help, leave your number and the right office calls you back. It never gives out any student's records.</p>
+    <div>
+      <p class="text-forest-100/85">The desk below answers from information our offices have approved: fees, entry requirements, dates and contacts. If it can't help, leave your number and the right office calls you back. It never gives out any student's records.</p>
+      <dl class="mt-6 grid grid-cols-3 gap-4 border-t border-forest-700/70 pt-4">
+        <div><dt class="font-display text-2xl font-semibold text-sheet">{{ programme_count }}</dt><dd class="text-xs text-forest-200/80">B.Sc. programmes</dd></div>
+        <div><dt class="font-display text-2xl font-semibold text-sheet">24/7</dt><dd class="text-xs text-forest-200/80">answers from approved information</dd></div>
+        <div><dt class="font-display text-2xl font-semibold text-sheet">{% icon "phone" 22 "inline text-ochre-200" %}</dt><dd class="text-xs text-forest-200/80">call-back from the right office</dd></div>
+      </dl>
+    </div>
   </section>
+</div>
 
+<main class="relative mx-auto -mt-20 max-w-[72rem] px-5 pb-16">
   <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start">
-    <section class="panel flex min-h-[32rem] flex-col" aria-labelledby="desk-title">
+    <section class="panel flex min-h-[32rem] flex-col lg:sticky lg:top-6" aria-labelledby="desk-title">
       <div class="panel-head">
         <h2 id="desk-title" class="panel-title">Faculty desk</h2>
         <span class="flex items-center gap-1.5 text-xs text-forest-700"><span class="h-2 w-2 rounded-full bg-forest-600"></span> Open now</span>

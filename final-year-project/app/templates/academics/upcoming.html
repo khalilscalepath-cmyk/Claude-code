@@ -15,7 +15,7 @@
         <a href="{% url 'academics:assignment' a.pk %}" class="block px-4 py-3.5 hover:bg-sheet-2">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="code text-xs text-ink-3">{{ a.offering.code }} · {{ a.offering.course.title }}</p>
+              <p class="text-xs text-ink-3"><span class="{{ a.offering.code|dept }}">{{ a.offering.code }}</span> <span class="ml-1">{{ a.offering.course.title }}</span></p>
               <p class="mt-0.5 font-medium text-ink">{{ a.title }}</p>
               <p class="mt-0.5 text-xs text-ink-3">Due {{ a.due_at|date:"l j F, H:i" }} · {{ a.max_score }} marks</p>
             </div>

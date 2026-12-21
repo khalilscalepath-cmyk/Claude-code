@@ -10,7 +10,7 @@
     {% for r in rows %}
       {% with p=r.attendance_percent %}
       <tr>
-        <td><span class="code text-ink-3">{{ r.enrolment.offering.code }}</span> {{ r.enrolment.offering.course.title }}</td>
+        <td><span class="{{ r.enrolment.offering.code|dept }}">{{ r.enrolment.offering.code }}</span> {{ r.enrolment.offering.course.title }}</td>
         <td class="num">{{ r.held }}</td>
         <td class="num">{{ r.attended }}</td>
         <td>

@@ -26,7 +26,7 @@
         {% endif %}
       </li>
       {% endwith %}
-      {% empty %}<li class="px-4 py-6 text-ink-2">No meetings booked.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "video" "No meetings booked" "Pick a lecturer or office on the right and suggest a time." %}</li>{% endfor %}
     </ul>
   </section>
   <form method="post" class="panel h-fit">

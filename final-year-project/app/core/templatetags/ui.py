@@ -139,3 +139,20 @@ def percent_of(part, whole):
         return round(float(part) / float(whole) * 100)
     except (TypeError, ValueError, ZeroDivisionError):
         return 0
+
+
+@register.simple_tag
+def empty_state(icon_name, title, sub=""):
+    """A quiet, centred empty state with an icon, used wherever a list has nothing in it yet."""
+    sub_html = f'<p class="empty-sub">{escape(sub)}</p>' if sub else ""
+    return mark_safe(
+        f'<div class="empty"><span class="empty-icon">{icon(icon_name, 19)}</span>'
+        f'<p class="empty-title">{escape(title)}</p>{sub_html}</div>'
+    )
+
+
+@register.filter
+def dept(code):
+    """CSS class for a course code's department prefix, so SEN, CSC and CYB courses read apart."""
+    prefix = str(code or "").split(" ")[0].upper()
+    return f"dept dept-{prefix}" if prefix in {"SEN", "CSC", "CYB", "IFT"} else "dept dept-SEN"

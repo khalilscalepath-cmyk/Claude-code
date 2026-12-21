@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from academics.models import Assignment, ClassSession, Submission
@@ -14,6 +15,7 @@ from academics.warnings import standings
 from accounts.models import Department, Lecturer, Student, User
 from comms.models import Announcement, Meeting
 from core.permissions import offerings_for, role_required
+from core.templatetags.ui import short_naira
 from services.models import FeeItem, Payment, Ticket
 from services.views import fee_statement_for
 
@@ -54,10 +56,38 @@ def student_home(request):
             .select_related("author", "offering__course")[:4])
     meeting = (Meeting.objects.filter(Q(organiser=user) | Q(invitee=user), starts_at__gte=now, status="confirmed")
                .select_related("organiser", "invitee").order_by("starts_at").first())
+    fees = fee_statement_for(me)
+    week = [a for a in due if a.due_at <= now + timedelta(days=7)]
+    soonest = min((a.due_at for a in due), default=None)
+    with_att = [s for s in stand if s.attendance_percent is not None]
+    lowest = min(with_att, key=lambda s: s.attendance_percent, default=None)
+    open_tickets = Ticket.objects.filter(raised_by=user).exclude(status="resolved").count()
+    hero = {
+        "eyebrow": f"Faculty of Computing · {timezone.localdate():%A %-d %B}",
+        "title": f"{greeting()}, {user.first_name}",
+        "sub": f"{me.level} level {me.department.name}. Here is what needs you this week.",
+        "figures": [
+            {"value": len(week), "label": "due in the next 7 days", "href": reverse("academics:upcoming"),
+             "tone": "soon" if soonest and soonest <= now + timedelta(days=1) else ""},
+            {"value": f"{lowest.attendance_percent}%" if lowest else "–",
+             "label": f"lowest attendance, {lowest.enrolment.offering.code}" if lowest else "no classes held yet",
+             "href": reverse("academics:attendance_mine"),
+             "tone": "late" if lowest and lowest.attendance_percent < 75 else ""},
+            {"value": short_naira(fees["balance"]) if fees["balance"] > 0 else "Paid",
+             "label": "fees balance this session", "href": reverse("services:fees"),
+             "tone": "late" if fees["balance"] > 0 else ""},
+            {"value": open_tickets, "label": "complaints still open", "href": reverse("services:my_tickets")},
+        ],
+        "actions": [
+            {"label": "Timetable", "icon": "calendar-days", "href": reverse("academics:timetable")},
+            {"label": "Ask the study assistant", "icon": "book-open-text", "href": reverse("ai:study"), "primary": True},
+        ],
+    }
     return "core/home_student.html", {
+        "hero": hero,
         "due": due, "standings": stand, "below": [s for s in stand if s.flag != "clear" and s.attendance_percent is not None and s.attendance_percent < 75],
-        "fees": fee_statement_for(me), "news": news, "meeting": meeting, "next_classes": _next_classes(offs),
-        "open_tickets": Ticket.objects.filter(raised_by=user).exclude(status="resolved").count(),
+        "fees": fees, "news": news, "meeting": meeting, "next_classes": _next_classes(offs),
+        "open_tickets": open_tickets,
     }
 
 
@@ -79,7 +109,27 @@ def lecturer_home(request):
                 .filter(ungraded__gt=0).select_related("offering__course").order_by("due_at"))
     meetings = (Meeting.objects.filter(Q(organiser=user) | Q(invitee=user), ends_at__gte=now)
                 .exclude(status__in=["declined", "cancelled"]).select_related("organiser", "invitee").order_by("starts_at")[:4])
+    ungraded = sum(a.ungraded for a in to_grade)
+    hero = {
+        "eyebrow": f"Faculty of Computing · {timezone.localdate():%A %-d %B}",
+        "title": f"{greeting()}, {user.full_name}",
+        "sub": f"{len(courses)} course{'s' if len(courses) != 1 else ''} this semester and "
+               f"{sum(c['students'] for c in courses)} enrolments.",
+        "figures": [
+            {"value": today.count(), "label": "classes today", "href": reverse("academics:attendance_sessions")},
+            {"value": ungraded, "label": "submissions to grade", "href": reverse("academics:assignments"),
+             "tone": "soon" if ungraded else ""},
+            {"value": red + amber, "label": f"students flagged ({red} red)", "href": reverse("academics:early_warning"),
+             "tone": "late" if red else ("soon" if amber else "")},
+            {"value": len(meetings), "label": "meetings coming up", "href": reverse("comms:meetings")},
+        ],
+        "actions": [
+            {"label": "Post a notice", "icon": "megaphone", "href": reverse("comms:announcements")},
+            {"label": "New assignment", "icon": "plus", "href": reverse("academics:assignment_new"), "primary": True},
+        ],
+    }
     return "core/home_lecturer.html", {
+        "hero": hero,
         "today_classes": today, "courses": courses, "red": red, "amber": amber, "to_grade": to_grade,
         "meetings": meetings, "next_classes": _next_classes(offs, 3),
         "students_total": sum(c["students"] for c in courses),
@@ -98,6 +148,21 @@ def staff_home(request):
         "new": open_t.filter(status="new").order_by("-created_at")[:6],
         "callbacks": open_t.filter(category="callback").count(),
         "mine": open_t.filter(assigned_to=user).count(),
+    }
+    overdue_n = ctx["overdue"].count()
+    ctx["hero"] = {
+        "eyebrow": f"{office.name} · {timezone.localdate():%A %-d %B}",
+        "title": f"{greeting()}, {user.first_name}",
+        "sub": f"{ctx['open_count']} open ticket{'s' if ctx['open_count'] != 1 else ''} for {office.name}"
+               + (f", {overdue_n} past the reply deadline." if overdue_n else ", none past the reply deadline."),
+        "figures": [
+            {"value": ctx["open_count"], "label": "open tickets", "href": reverse("services:crm")},
+            {"value": overdue_n, "label": "past the reply deadline", "href": reverse("services:crm"),
+             "tone": "late" if overdue_n else ""},
+            {"value": ctx["callbacks"], "label": "call-backs waiting", "href": reverse("services:crm")},
+            {"value": ctx["mine"], "label": "assigned to you", "href": reverse("services:crm")},
+        ],
+        "actions": [{"label": "Open the inbox", "icon": "inbox", "href": reverse("services:crm"), "primary": True}],
     }
     if office.name == "Bursary":
         charged = FeeItem.objects.aggregate(t=Sum("amount"))["t"] or 0
@@ -121,7 +186,30 @@ def admin_home(request):
             amber += s.flag == "amber"
     by_office = (open_t.values("office__name").annotate(n=Count("id"), late=Count("id", filter=Q(due_at__lt=now)))
                  .order_by("office__name"))
+    counts_open = open_t.count()
+    escalated_n = open_t.filter(escalated=True).count()
+    hero = {
+        "eyebrow": f"Faculty of Computing · {timezone.localdate():%A %-d %B}",
+        "title": greeting(),
+        "sub": "How the faculty stands this week, across courses and offices.",
+        "figures": [
+            {"value": Student.objects.count(), "label": f"students, {Lecturer.objects.count()} lecturers",
+             "href": reverse("core:people")},
+            {"value": red, "label": "red flags across courses", "href": reverse("academics:early_warning"),
+             "tone": "late" if red else ""},
+            {"value": amber, "label": "amber flags", "href": reverse("academics:early_warning"),
+             "tone": "soon" if amber else ""},
+            {"value": counts_open, "label": "open tickets, all offices", "href": reverse("services:crm")},
+            {"value": escalated_n, "label": "escalated to heads", "href": reverse("services:crm"),
+             "tone": "late" if escalated_n else ""},
+        ],
+        "actions": [
+            {"label": "Import people", "icon": "upload", "href": reverse("core:people")},
+            {"label": "Faculty notice", "icon": "megaphone", "href": reverse("comms:announcements"), "primary": True},
+        ],
+    }
     return "core/home_admin.html", {
+        "hero": hero,
         "counts": {
             "students": Student.objects.count(), "lecturers": Lecturer.objects.count(),
             "offerings": offs.count(), "open_tickets": open_t.count(),

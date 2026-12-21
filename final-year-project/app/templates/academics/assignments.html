@@ -13,7 +13,7 @@
     <tbody>
     {% for r in rows %}
       <tr>
-        <td class="code text-ink-3">{{ r.a.offering.code }}</td>
+        <td><span class="{{ r.a.offering.code|dept }}">{{ r.a.offering.code }}</span></td>
         <td><a class="font-medium hover:underline" href="{% url 'academics:assignment' r.a.pk %}">{{ r.a.title }}</a></td>
         <td class="whitespace-nowrap">{{ r.a.due_at|date:"D j M" }}{% if r.a.due_at > now %} <span class="tag tag-neutral ml-1">{{ r.a.due_at|days_left }}</span>{% endif %}</td>
         <td class="num">{{ r.subs }} / {{ r.enrolled }}</td>

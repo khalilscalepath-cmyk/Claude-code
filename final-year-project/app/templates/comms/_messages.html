@@ -15,5 +15,5 @@
   {% endfor %}
 </ul>
 {% empty %}
-<p class="py-10 text-center text-sm text-ink-3">No messages yet. Say hello.</p>
+{% empty_state "message-circle-question" "No messages yet" "Ask a question about the course. Everyone enrolled and the lecturer will see it." %}
 {% endfor %}

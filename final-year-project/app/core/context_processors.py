@@ -7,48 +7,58 @@ NAV = {
     "student": [
         ("Overview", "layout-dashboard", "core:home"),
         ("Upcoming", "clock-3", "academics:upcoming"),
+        ("§", "Learning", None),
         ("My courses", "graduation-cap", "academics:courses"),
-        ("Announcements", "megaphone", "comms:announcements"),
         ("Timetable", "calendar-days", "academics:timetable"),
-        ("Messages", "messages-square", "comms:inbox"),
-        ("Meetings", "video", "comms:meetings"),
         ("Attendance", "scan-qr-code", "academics:attendance_mine"),
         ("Study assistant", "book-open-text", "ai:study"),
         ("Library", "library-big", "academics:library"),
+        ("§", "Talk", None),
+        ("Announcements", "megaphone", "comms:announcements"),
+        ("Messages", "messages-square", "comms:inbox"),
+        ("Meetings", "video", "comms:meetings"),
+        ("§", "Services", None),
         ("Fees", "wallet", "services:fees"),
         ("Complaints", "flag", "services:my_tickets"),
     ],
     "lecturer": [
         ("Overview", "layout-dashboard", "core:home"),
+        ("§", "Teaching", None),
         ("My courses", "graduation-cap", "academics:courses"),
-        ("Announcements", "megaphone", "comms:announcements"),
         ("Timetable", "calendar-days", "academics:timetable"),
-        ("Messages", "messages-square", "comms:inbox"),
-        ("Meetings", "video", "comms:meetings"),
         ("Assignments", "clipboard-check", "academics:assignments"),
         ("Attendance", "scan-qr-code", "academics:attendance_sessions"),
         ("Early warning", "triangle-alert", "academics:early_warning"),
         ("Library", "library-big", "academics:library"),
+        ("§", "Talk", None),
+        ("Announcements", "megaphone", "comms:announcements"),
+        ("Messages", "messages-square", "comms:inbox"),
+        ("Meetings", "video", "comms:meetings"),
+        ("§", "Services", None),
         ("Tickets", "flag", "services:crm"),
     ],
     "staff": [
         ("Overview", "layout-dashboard", "core:home"),
+        ("§", "Office", None),
         ("CRM inbox", "inbox", "services:crm"),
         ("Admissions leads", "school", "services:leads"),
         ("Fee records", "wallet", "services:fee_records"),
         ("Knowledge base", "book-open-text", "ai:knowledge"),
+        ("§", "Talk", None),
         ("Messages", "messages-square", "comms:inbox"),
         ("Announcements", "megaphone", "comms:announcements"),
     ],
     "admin": [
         ("Overview", "layout-dashboard", "core:home"),
-        ("Announcements", "megaphone", "comms:announcements"),
-        ("CRM inbox", "inbox", "services:crm"),
+        ("§", "Faculty", None),
+        ("People and data", "users", "core:people"),
         ("Early warning", "triangle-alert", "academics:early_warning"),
+        ("Library", "library-big", "academics:library"),
+        ("Announcements", "megaphone", "comms:announcements"),
+        ("§", "Offices", None),
+        ("CRM inbox", "inbox", "services:crm"),
         ("Fee records", "wallet", "services:fee_records"),
         ("Knowledge base", "book-open-text", "ai:knowledge"),
-        ("Library", "library-big", "academics:library"),
-        ("People and data", "users", "core:people"),
     ],
 }
 
@@ -68,11 +78,14 @@ def navigation(request):
     path = request.path
     items = []
     for label, icon_name, url_name in NAV.get(user.role, []):
+        if label == "§":
+            items.append({"heading": icon_name, "label": "", "current": False, "href": ""})
+            continue
         href = _href(url_name)
         current = bool(href) and (path == href if href == "/" else path.startswith(href))
         items.append({"label": label, "icon": icon_name, "href": href, "current": current})
     # Only the most specific match is current, so /crm/leads/ does not also light up /crm/.
-    matches = [i for i in items if i["current"]]
+    matches = [i for i in items if i["current"] and i["href"]]
     if len(matches) > 1:
         best = max(matches, key=lambda i: len(i["href"]))
         for i in matches:
@@ -85,6 +98,9 @@ def navigation(request):
         if office != "Admissions":
             hide.add("Admissions leads")
         items = [i for i in items if i["label"] not in hide]
+    # Drop a group heading with nothing under it.
+    items = [it for k, it in enumerate(items)
+             if not it.get("heading") or (k + 1 < len(items) and not items[k + 1].get("heading"))]
     context["nav_items"] = items
     context["unread_notifications"] = user.notifications.filter(is_read=False).count()
     return context

@@ -4,46 +4,42 @@
 {% block body %}
 <div class="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
 
-  <section class="relative hidden overflow-hidden bg-forest-900 text-forest-100 lg:flex lg:flex-col">
-    <div class="flex items-center gap-2.5 px-12 pt-10">
-      <img src="{% static 'img/mark.svg' %}" alt="" width="34" height="34">
+  <section class="relative isolate hidden overflow-hidden bg-forest-900 text-forest-100 lg:flex lg:flex-col"
+           style="background: radial-gradient(90% 70% at 90% 0%, rgb(40 107 83 / .6), transparent 60%), var(--color-forest-900)">
+    <img src="{% static 'img/network.svg' %}" alt="" class="pointer-events-none absolute -right-24 top-16 -z-10 w-[46rem] max-w-none opacity-[0.14]">
+    <div class="flex items-center gap-3 px-12 pt-10">
+      <img src="{% static 'img/mark.svg' %}" alt="" width="38" height="38">
       <span class="leading-tight">
-        <span class="block font-display text-lg font-semibold text-sheet">MIU Connect</span>
-        <span class="block font-mono text-[0.64rem] uppercase tracking-[0.12em] text-forest-200/70">Faculty of Computing · Mewar International University</span>
+        <span class="block font-display text-xl font-semibold text-sheet">MIU Connect</span>
+        <span class="block font-mono text-[0.64rem] uppercase tracking-[0.14em] text-forest-200/75">Mewar International University, Nigeria</span>
       </span>
     </div>
 
     <div class="mt-auto px-12 pb-12">
-      <h1 class="max-w-[30rem] text-[2.35rem] leading-[1.12] font-semibold text-sheet">The faculty's notices, classes, coursework and offices, in one place.</h1>
+      <p class="font-mono text-xs uppercase tracking-[0.16em] text-ochre-200">Faculty of Computing</p>
+      <h1 class="mt-3 max-w-[32rem] text-[2.7rem] leading-[1.06] font-semibold text-sheet">Notices, classes, coursework and offices, in one place.</h1>
+      <p class="mt-4 max-w-[30rem] text-forest-100/85">For students, lecturers and office staff of the Faculty of Computing.</p>
 
-      <dl class="mt-10 max-w-[32rem] divide-y divide-forest-800 border-y border-forest-800">
-        <div class="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5">
-          <dt class="eyebrow !text-ochre-200">Announcements</dt>
-          <dd class="text-[0.92rem] text-forest-100">Class changes reach every enrolled student, not only the ones in the right WhatsApp group.</dd>
-        </div>
-        <div class="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5">
-          <dt class="eyebrow !text-ochre-200">Coursework</dt>
-          <dd class="text-[0.92rem] text-forest-100">Every assignment and CA test on one list, with reminders four days before, one day before and on the day.</dd>
-        </div>
-        <div class="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5">
-          <dt class="eyebrow !text-ochre-200">Offices</dt>
-          <dd class="text-[0.92rem] text-forest-100">Complaints and fee questions get a ticket number and a reply deadline.</dd>
-        </div>
-        <div class="grid grid-cols-[8.5rem_1fr] gap-4 py-3.5">
-          <dt class="eyebrow !text-ochre-200">After hours</dt>
-          <dd class="text-[0.92rem] text-forest-100">Parents and applicants can ask the faculty desk at any time{% if public_url %}, on the <a class="text-sheet underline" href="{{ public_url }}">public page</a>{% endif %}.</dd>
-        </div>
-      </dl>
+      <ul class="mt-10 grid max-w-[34rem] grid-cols-2 gap-x-6 gap-y-6">
+        {% for f in features %}
+        <li class="flex gap-3">
+          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-forest-800 text-ochre-200 ring-1 ring-forest-700">{% icon f.icon 17 %}</span>
+          <span><span class="block text-sm font-medium text-sheet">{{ f.title }}</span><span class="mt-0.5 block text-[0.82rem] leading-snug text-forest-100/75">{{ f.text }}</span></span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if public_url %}<p class="mt-10 text-sm text-forest-100/80">A parent or applicant? <a class="font-medium text-sheet underline decoration-ochre-500 decoration-2 underline-offset-4" href="{{ public_url }}">Ask the faculty desk</a>, open at any hour.</p>{% endif %}
     </div>
   </section>
 
-  <section class="flex flex-col px-5 py-10 sm:px-10">
+  <section class="paper-grid flex flex-col px-5 py-10 sm:px-10">
     <div class="flex items-center gap-2.5 lg:hidden">
       <img src="{% static 'img/mark.svg' %}" alt="" width="30" height="30">
       <span class="font-display text-lg font-semibold text-forest-950">MIU Connect</span>
     </div>
 
     <div class="mx-auto my-auto w-full max-w-[25rem] pt-10 lg:pt-0">
+      <div class="rounded-2xl border border-rule bg-sheet p-6 shadow-[0_24px_50px_-36px_rgb(15_46_35_/_0.5)] sm:p-8">
       <p class="eyebrow">{{ MIU_SESSION }} session</p>
       <h2 class="mt-2 text-[1.75rem]">Sign in</h2>
       <p class="mt-1.5 text-ink-2">Students use their matric number. Lecturers and office staff use their staff number.</p>
@@ -64,8 +60,9 @@
           <label class="label" for="id_password">Password</label>
           <input class="field" id="id_password" name="password" type="password" autocomplete="current-password">
         </div>
-        <button class="btn btn-primary w-full !h-10" type="submit">Sign in {% icon "arrow-right" 16 %}</button>
+        <button class="btn btn-primary w-full !h-11" type="submit">Sign in {% icon "arrow-right" 16 %}</button>
       </form>
+      </div>
 
       <div class="mt-9 rounded-lg border border-dashed border-rule-strong bg-sheet-2">
         <div class="flex items-baseline justify-between px-4 pt-3 pb-2">

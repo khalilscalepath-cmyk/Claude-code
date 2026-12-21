@@ -16,7 +16,7 @@
         {% if d.approved_by %}<span class="tag tag-ok">{% icon "check" 12 %} Live</span>
         {% else %}<form method="post">{% csrf_token %}<button name="approve" value="{{ d.pk }}" class="btn btn-secondary btn-sm">Approve</button></form>{% endif %}
       </li>
-      {% empty %}<li class="px-4 py-6 text-ink-2">No articles yet.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "book-open-text" "No articles yet" "Write the first one on the right. Nothing reaches the public desk until it is approved." %}</li>{% endfor %}
     </ul>
   </section>
   <form method="post" class="panel h-fit">

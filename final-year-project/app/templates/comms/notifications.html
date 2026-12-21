@@ -17,6 +17,6 @@
       {% if n.pk in unread %}<span class="mt-1.5 h-2 w-2 rounded-full bg-ochre-500" aria-label="Unread"></span>{% endif %}
     </a>
   </li>
-  {% empty %}<li class="px-4 py-6 text-ink-2">Nothing yet.</li>{% endfor %}
+  {% empty %}<li>{% empty_state "bell" "You are all caught up" "Reminders, replies and class changes land here." %}</li>{% endfor %}
 </ul>
 {% endblock %}

@@ -2,17 +2,7 @@
 {% load ui humanize %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-  <div>
-    <p class="eyebrow">{{ today|date:"l j F" }}</p>
-    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.full_name }}</h1>
-    <p class="mt-1 text-ink-2">{{ courses|length }} course{{ courses|length|pluralize }} this semester, {{ students_total }} enrolments{% if red or amber %}, and {{ red|add:amber }} student{{ red|add:amber|pluralize }} flagged for attention{% endif %}.</p>
-  </div>
-  <div class="flex gap-2">
-    <a class="btn btn-secondary" href="{% url 'comms:announcements' %}">{% icon "megaphone" 16 %} Post a notice</a>
-    <a class="btn btn-primary" href="{% url 'academics:assignment_new' %}">{% icon "plus" 16 %} New assignment</a>
-  </div>
-</div>
+{% include "partials/hero.html" %}
 
 <div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem]">
   <div class="space-y-6 min-w-0">
@@ -48,7 +38,7 @@
         <tbody>
         {% for c in courses %}
           <tr>
-            <td><span class="code text-ink-3">{{ c.off.code }}</span> <span class="ml-1">{{ c.off.course.title }}</span></td>
+            <td><span class="{{ c.off.code|dept }}">{{ c.off.code }}</span> <span class="ml-1">{{ c.off.course.title }}</span></td>
             <td class="num">{{ c.students }}</td>
             <td>
               <div class="flex gap-1.5">
@@ -76,7 +66,7 @@
           <span class="tag tag-soon">{{ a.ungraded }} to mark</span></a></li>
         {% endfor %}
       </ul>
-      {% else %}<p class="panel-body text-sm text-ink-2">Everything submitted so far has a score.</p>{% endif %}
+      {% else %}{% empty_state "circle-check" "All marked" "Everything submitted so far has a score." %}{% endif %}
     </section>
 
     <section class="panel">
@@ -90,7 +80,7 @@
         </li>
         {% endfor %}
       </ul>
-      {% else %}<p class="panel-body text-sm text-ink-2">No meetings booked.</p>{% endif %}
+      {% else %}{% empty_state "video" "No meetings booked" "Students can book you from their Meetings page." %}{% endif %}
     </section>
 
     <section class="panel">

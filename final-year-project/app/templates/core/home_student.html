@@ -2,19 +2,7 @@
 {% load ui humanize %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
-  <div>
-    <p class="eyebrow">{{ today|date:"l j F" }}</p>
-    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.first_name }}</h1>
-    <p class="mt-1 text-ink-2">
-      {% with n=due|length %}{% if n %}{{ n }} piece{{ n|pluralize }} of work to hand in{% else %}Nothing due right now{% endif %}{% endwith %}{% if below %}, and attendance needs attention in {{ below|length }} course{{ below|length|pluralize }}{% endif %}.
-    </p>
-  </div>
-  <div class="flex gap-2">
-    <a class="btn btn-secondary" href="{% url 'academics:timetable' %}">{% icon "calendar-days" 16 %} Timetable</a>
-    <a class="btn btn-primary" href="{% url 'ai:study' %}">{% icon "book-open-text" 16 %} Ask the study assistant</a>
-  </div>
-</div>
+{% include "partials/hero.html" %}
 
 <div class="mt-7 grid gap-6 lg:grid-cols-[1fr_21rem]">
   <div class="space-y-6 min-w-0">
@@ -30,7 +18,7 @@
         {% with tone=a.due_at|urgency %}
         <li>
           <a href="{% url 'academics:assignment' a.pk %}" class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 px-4 py-3 hover:bg-sheet-2">
-            <span class="code text-ink-3">{{ a.offering.code }}</span>
+            <span><span class="{{ a.offering.code|dept }}">{{ a.offering.code }}</span></span>
             <span class="min-w-0">
               <span class="block truncate font-medium text-ink">{{ a.title }}</span>
               <span class="block text-xs text-ink-3">{{ a.due_at|date:"D j M, H:i" }} · {{ a.max_score }} marks</span>

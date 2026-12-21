@@ -183,7 +183,8 @@
   .panel {
     background: var(--color-sheet);
     border: 1px solid var(--color-rule);
-    border-radius: var(--radius-lg);
+    border-radius: 0.8rem;
+    box-shadow: 0 1px 0 rgb(15 46 35 / 0.03), 0 14px 30px -26px rgb(15 46 35 / 0.45);
   }
   .panel-head {
     display: flex;
@@ -480,4 +481,119 @@
   animation-name: qr-drain;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
+}
+
+
+/* ---------- Second design pass: hero bands, figures, empty states, nav groups ---------- */
+@layer components {
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1rem;
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgb(40 107 83 / 0.55), transparent 55%),
+      var(--color-forest-900);
+    color: var(--color-forest-100);
+    padding: 1.6rem 1.6rem 1.4rem;
+    box-shadow: 0 22px 40px -30px rgb(10 34 25 / 0.8);
+  }
+  @media (min-width: 640px) { .hero { padding: 2rem 2.2rem 1.7rem; } }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -14% -8% auto auto;
+    width: 30rem;
+    height: 20rem;
+    background: url("../img/network.svg") no-repeat center / contain;
+    opacity: 0.11;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero h1 { color: var(--color-sheet); }
+  .hero .eyebrow { color: var(--color-ochre-200); }
+  .hero-sub { color: rgb(224 235 228 / 0.85); }
+  .hero .btn-secondary {
+    background: transparent;
+    color: var(--color-sheet);
+    border-color: rgb(198 220 207 / 0.35);
+  }
+  .hero .btn-secondary:hover { background: rgb(255 253 248 / 0.08); }
+  .hero .btn-primary {
+    background: var(--color-ochre-500);
+    border-color: var(--color-ochre-500);
+    color: var(--color-forest-950);
+  }
+  .hero .btn-primary:hover { background: #dd9040; }
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 1.6rem;
+    border-top: 1px solid rgb(198 220 207 / 0.18);
+  }
+  @media (min-width: 768px) { .figures { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); } }
+  .figure {
+    display: block;
+    padding: 0.95rem 1rem 0.2rem 0;
+  }
+  @media (min-width: 768px) {
+    .figure + .figure { padding-left: 1.2rem; border-left: 1px solid rgb(198 220 207 / 0.18); }
+  }
+  a.figure:hover .figure-value { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .figure-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 600;
+    color: var(--color-sheet);
+    font-variant-numeric: tabular-nums;
+  }
+  .figure-value.is-late { color: #f4ab95; }
+  .figure-value.is-soon { color: var(--color-ochre-200); }
+  .figure-label {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    color: rgb(198 220 207 / 0.85);
+  }
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 2.2rem 1.2rem;
+    text-align: center;
+  }
+  .empty-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.35rem;
+    border-radius: 999px;
+    background: var(--color-forest-50);
+    color: var(--color-forest-700);
+    box-shadow: inset 0 0 0 1px var(--color-forest-100);
+  }
+  .empty-title { font-family: var(--font-display); font-weight: 600; color: var(--color-forest-950); }
+  .empty-sub { max-width: 26rem; font-size: 0.85rem; color: var(--color-ink-3); }
+  .nav-group {
+    margin: 1.1rem 0 0.35rem;
+    padding: 0 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(198 220 207 / 0.5);
+  }
+  .dept { border-radius: 0.3rem; padding: 0.05rem 0.35rem; font-family: var(--font-mono); font-size: 0.72rem; white-space: nowrap; }
+  .dept-SEN { background: var(--color-forest-50); color: var(--color-forest-700); box-shadow: inset 0 0 0 1px var(--color-forest-100); }
+  .dept-CSC { background: #e9eff6; color: var(--color-dusk-700); box-shadow: inset 0 0 0 1px #d3deeb; }
+  .dept-CYB { background: #f8ebe6; color: var(--color-brick-700); box-shadow: inset 0 0 0 1px #efd5cc; }
+  .dept-IFT { background: var(--color-ochre-100); color: var(--color-ochre-700); box-shadow: inset 0 0 0 1px var(--color-ochre-200); }
+  .paper-grid {
+    background-image:
+      linear-gradient(rgb(15 46 35 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(15 46 35 / 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 }

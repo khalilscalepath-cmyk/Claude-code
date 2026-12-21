@@ -22,7 +22,7 @@
           </span>
         </a>
       </li>
-      {% empty %}<li class="px-4 py-6 text-sm text-ink-2">No conversations yet.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "messages-square" "No conversations yet" %}</li>{% endfor %}
     </ul>
   </nav>
 

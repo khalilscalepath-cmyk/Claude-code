@@ -13,7 +13,7 @@
         <span class="min-w-0"><span class="block font-medium">{{ t.subject }}</span><span class="text-xs text-ink-3">{{ t.office.name }} · raised {{ t.created_at|naturaltime }} · {{ t.n }} message{{ t.n|pluralize }}</span></span>
         {% if t.status == "resolved" %}<span class="tag tag-ok">Resolved</span>{% elif t.is_overdue %}<span class="tag tag-late">{% if t.escalated %}Escalated{% else %}Overdue{% endif %}</span>{% elif t.status == "in_progress" %}<span class="tag tag-neutral">In progress</span>{% else %}<span class="tag tag-soon">Reply by {{ t.due_at|date:"j M" }}</span>{% endif %}
       </a></li>
-      {% empty %}<li class="px-4 py-6 text-ink-2">You haven't raised anything.</li>{% endfor %}
+      {% empty %}<li>{% empty_state "flag" "Nothing raised yet" "If something goes wrong, raise it here and you get a ticket number and a reply date." %}</li>{% endfor %}
     </ul>
   </section>
   <form method="post" class="panel h-fit">
