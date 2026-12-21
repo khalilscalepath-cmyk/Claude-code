@@ -1,0 +1,463 @@
+/*
+  MIU Connect design system.
+
+  The look borrows from the paper a faculty already runs on: the course
+  allocation list, the fee statement, the notice board. Warm paper, dark
+  green ink, ochre for things that need attention, thin rules instead of
+  floating cards, and a monospace face for the codes people copy (course
+  codes, matric numbers, receipt numbers, ticket numbers).
+*/
+@import "tailwindcss";
+
+@source "../../templates";
+@source "../../**/templates";
+@source "../../core/templatetags";
+
+/* ---------- Fonts (self-hosted, see scripts/vendor.mjs) ---------- */
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4-latin-wght-italic.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/ibm-plex-sans-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
+@theme {
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  /* Paper and ink */
+  --color-paper: #f4f0e6;
+  --color-sheet: #fffdf8;
+  --color-sheet-2: #faf6ed;
+  --color-rule: #e2dacb;
+  --color-rule-strong: #cbbfa8;
+  --color-ink: #1a231f;
+  --color-ink-2: #48524c;
+  --color-ink-3: #78807a;
+
+  /* Faculty green: the main colour, used for navigation and primary actions */
+  --color-forest-950: #0a2219;
+  --color-forest-900: #0f2e23;
+  --color-forest-800: #153d2f;
+  --color-forest-700: #1d5240;
+  --color-forest-600: #286b53;
+  --color-forest-200: #c6dccf;
+  --color-forest-100: #e0ebe4;
+  --color-forest-50: #eef4f0;
+
+  /* Ochre: due soon, amber flags, highlights */
+  --color-ochre-700: #8f4f12;
+  --color-ochre-600: #b0631a;
+  --color-ochre-500: #cf7f2c;
+  --color-ochre-200: #efd2ab;
+  --color-ochre-100: #f7e8d2;
+
+  /* Brick: overdue, red flags, destructive */
+  --color-brick-700: #8a2a1a;
+  --color-brick-600: #a3361f;
+  --color-brick-100: #f5ddd5;
+
+  /* Slate blue: online classes and links to outside rooms */
+  --color-dusk-700: #2b4a6b;
+  --color-dusk-100: #dee7f0;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-forest-950);
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-ochre-200);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ochre-500);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  [hx-indicator] .htmx-indicator,
+  .htmx-indicator {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    opacity: 1;
+  }
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  /* Labels that read like the headings on a printed form */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    line-height: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+  .code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    letter-spacing: 0.01em;
+  }
+
+  /* A sheet of paper on the desk: a rule, no shadow */
+  .panel {
+    background: var(--color-sheet);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-lg);
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.1rem 0.75rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--color-forest-950);
+  }
+  .panel-body {
+    padding: 1rem 1.1rem;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    height: 2.25rem;
+    padding: 0 0.95rem;
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+    transition:
+      background-color 120ms,
+      border-color 120ms,
+      color 120ms;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--color-forest-800);
+    color: var(--color-sheet);
+  }
+  .btn-primary:hover {
+    background: var(--color-forest-900);
+  }
+  .btn-secondary {
+    background: var(--color-sheet);
+    color: var(--color-forest-900);
+    border-color: var(--color-rule-strong);
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-forest-700);
+  }
+  .btn-quiet {
+    color: var(--color-forest-800);
+    padding: 0 0.5rem;
+  }
+  .btn-quiet:hover {
+    background: var(--color-forest-50);
+  }
+  .btn-danger {
+    background: var(--color-brick-600);
+    color: var(--color-sheet);
+  }
+  .btn-sm {
+    height: 1.9rem;
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  /* Form fields */
+  .label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    margin-bottom: 0.35rem;
+  }
+  .field {
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    background: var(--color-sheet);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-ink);
+    font-size: 0.95rem;
+  }
+  textarea.field {
+    height: auto;
+    min-height: 6rem;
+    padding: 0.6rem 0.75rem;
+    line-height: 1.5;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-forest-700);
+    box-shadow: 0 0 0 3px var(--color-forest-100);
+  }
+  .field-help {
+    font-size: 0.78rem;
+    color: var(--color-ink-3);
+    margin-top: 0.3rem;
+  }
+  .field-error {
+    font-size: 0.8rem;
+    color: var(--color-brick-700);
+    margin-top: 0.3rem;
+  }
+
+  /* Status tags */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.35rem;
+    padding: 0 0.45rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .tag-neutral {
+    background: var(--color-sheet-2);
+    color: var(--color-ink-2);
+    border-color: var(--color-rule);
+  }
+  .tag-ok {
+    background: var(--color-forest-50);
+    color: var(--color-forest-700);
+    border-color: var(--color-forest-200);
+  }
+  .tag-soon {
+    background: var(--color-ochre-100);
+    color: var(--color-ochre-700);
+    border-color: var(--color-ochre-200);
+  }
+  .tag-late {
+    background: var(--color-brick-100);
+    color: var(--color-brick-700);
+    border-color: #ebc2b6;
+  }
+  .tag-online {
+    background: var(--color-dusk-100);
+    color: var(--color-dusk-700);
+    border-color: #c5d3e2;
+  }
+
+  /* Ledger tables: the fee statement and class list look */
+  .ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .ledger th {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+    text-align: left;
+    padding: 0.55rem 1.1rem;
+    border-bottom: 1px solid var(--color-rule-strong);
+    background: var(--color-sheet-2);
+  }
+  .ledger td {
+    padding: 0.7rem 1.1rem;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: top;
+  }
+  .ledger tr:last-child td {
+    border-bottom: 0;
+  }
+  .ledger .num {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rows in a list, separated by rules */
+  .rows > * + * {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  /* Sidebar navigation */
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.42rem 0.65rem;
+    border-radius: var(--radius-md);
+    color: var(--color-forest-100);
+    font-size: 0.9rem;
+  }
+  .nav-link:hover {
+    background: color-mix(in oklab, var(--color-forest-700) 55%, transparent);
+    color: var(--color-sheet);
+  }
+  .nav-link[aria-current="page"] {
+    background: var(--color-forest-700);
+    color: var(--color-sheet);
+    box-shadow: inset 2px 0 0 var(--color-ochre-500);
+  }
+  .nav-link .soon {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--color-forest-200) 60%, transparent);
+  }
+
+  /* Avatars use initials; no stock photos */
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--color-ochre-100);
+    color: var(--color-ochre-700);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  /* A thin bar for countdowns and the 75% attendance rule */
+  .meter {
+    position: relative;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-rule);
+    overflow: hidden;
+  }
+  .meter > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--color-forest-600);
+    border-radius: 2px;
+  }
+  .meter[data-tone="soon"] > span {
+    background: var(--color-ochre-500);
+  }
+  .meter[data-tone="late"] > span {
+    background: var(--color-brick-600);
+  }
+
+  /* Prose in announcements and AI answers */
+  .prose-miu p + p {
+    margin-top: 0.7em;
+  }
+  .prose-miu ul {
+    list-style: disc;
+    padding-left: 1.2em;
+    margin: 0.5em 0;
+  }
+  .prose-miu ol {
+    list-style: decimal;
+    padding-left: 1.3em;
+    margin: 0.5em 0;
+  }
+  .prose-miu strong {
+    font-weight: 600;
+  }
+  .prose-miu code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--color-sheet-2);
+    border: 1px solid var(--color-rule);
+    border-radius: 3px;
+    padding: 0 0.25em;
+  }
+}

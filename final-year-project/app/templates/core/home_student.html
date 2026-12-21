@@ -1,0 +1,14 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+  <div>
+    <p class="eyebrow">{{ today|date:"l j F Y" }}</p>
+    <h1 class="mt-1.5 text-[1.85rem] leading-tight">{{ greeting }}, {{ user.first_name|default:user.display_name }}</h1>
+  </div>
+</div>
+<div class="mt-8 panel">
+  <div class="panel-body text-ink-2">The overview for this role is built in the next step, once the database design is final.</div>
+</div>
+{% endblock %}

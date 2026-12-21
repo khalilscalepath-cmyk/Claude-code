@@ -1,0 +1,94 @@
+{% extends "app_shell.html" %}
+{% load ui %}
+{% block title %}Design system{% endblock %}
+{% block content %}
+<header class="border-b border-rule pb-5">
+  <p class="eyebrow">Reference</p>
+  <h1 class="mt-1.5 text-[1.85rem] leading-tight">Design system</h1>
+  <p class="mt-2 max-w-[44rem] text-ink-2">MIU Connect takes its look from the paper a faculty already uses: the course allocation list, the fee statement and the notice board. Colours have one job each, so a student can tell at a glance what needs attention.</p>
+</header>
+
+<section class="mt-8 grid gap-6 lg:grid-cols-2">
+  <div class="panel">
+    <div class="panel-head"><h2 class="panel-title">Colour</h2><span class="eyebrow">one job each</span></div>
+    <ul class="rows text-sm">
+      {% for swatch, name, job in colours %}
+      <li class="flex items-center gap-3 px-4 py-2.5">
+        <span class="h-7 w-7 shrink-0 rounded border border-rule {{ swatch }}"></span>
+        <span class="w-28 shrink-0 font-medium">{{ name }}</span>
+        <span class="text-ink-2">{{ job }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2 class="panel-title">Type</h2><span class="eyebrow">three faces</span></div>
+    <div class="panel-body space-y-5">
+      <div>
+        <p class="eyebrow">Source Serif 4 · headings</p>
+        <p class="mt-1 font-display text-[1.6rem] font-semibold text-forest-950">Software Construction, SEN 401</p>
+      </div>
+      <div>
+        <p class="eyebrow">IBM Plex Sans · reading</p>
+        <p class="mt-1 text-ink">Tuesday's class has moved online. The link opens ten minutes before the start.</p>
+      </div>
+      <div>
+        <p class="eyebrow">IBM Plex Mono · codes people copy</p>
+        <p class="mt-1 font-mono text-sm text-ink">MIU/23/CMP/SEN/101 · RCPT-2026-04418 · TKT-0192</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2 class="panel-title">Status tags</h2></div>
+    <div class="panel-body flex flex-wrap gap-2">
+      <span class="tag tag-ok">{% icon "check" 12 %} Submitted</span>
+      <span class="tag tag-soon">1 day left</span>
+      <span class="tag tag-late">2 days late</span>
+      <span class="tag tag-online">{% icon "monitor" 12 %} Online</span>
+      <span class="tag tag-neutral">{% icon "map-pin" 12 %} Lab 2</span>
+      <span class="tag tag-soon">Amber flag</span>
+      <span class="tag tag-late">Red flag</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2 class="panel-title">Buttons and fields</h2></div>
+    <div class="panel-body space-y-4">
+      <div class="flex flex-wrap gap-2">
+        <button class="btn btn-primary">{% icon "send" 15 %} Post announcement</button>
+        <button class="btn btn-secondary">Save draft</button>
+        <button class="btn btn-quiet">Cancel</button>
+        <button class="btn btn-danger btn-sm">Withdraw</button>
+      </div>
+      <div>
+        <label class="label" for="demo-title">Title</label>
+        <input id="demo-title" class="field" value="CA test 2 moved to Thursday">
+        <p class="field-help">Students in SEN 401 get this in the app and by push notification.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel lg:col-span-2">
+    <div class="panel-head"><h2 class="panel-title">Ledger table</h2><span class="eyebrow">fee statement, class list</span></div>
+    <table class="ledger">
+      <thead><tr><th>Item</th><th>Date</th><th>Reference</th><th class="num">Amount (₦)</th></tr></thead>
+      <tbody>
+        <tr><td>Tuition, 400 level</td><td>2 Oct 2026</td><td class="code text-ink-3">FEE-TUI-400</td><td class="num">450,000.00</td></tr>
+        <tr><td>Payment received</td><td>9 Oct 2026</td><td class="code text-ink-3">RCPT-2026-04418</td><td class="num text-forest-700">−300,000.00</td></tr>
+        <tr><td class="font-medium">Balance</td><td></td><td></td><td class="num font-medium text-brick-700">150,000.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel lg:col-span-2">
+    <div class="panel-head"><h2 class="panel-title">Countdowns and the 75% rule</h2></div>
+    <div class="panel-body grid gap-6 sm:grid-cols-3">
+      <div><div class="flex justify-between text-sm"><span>SEN 401 assignment 2</span><span class="tag tag-neutral">9 days left</span></div><div class="meter mt-2"><span style="width:30%"></span></div></div>
+      <div><div class="flex justify-between text-sm"><span>CSC 405 CA test</span><span class="tag tag-soon">1 day left</span></div><div class="meter mt-2" data-tone="soon"><span style="width:90%"></span></div></div>
+      <div><div class="flex justify-between text-sm"><span>Attendance, CSC 403</span><span class="font-mono text-xs text-brick-700">68%</span></div><div class="meter mt-2" data-tone="late"><span style="width:68%"></span></div><p class="field-help">Below 75%. Three more classes needed.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
