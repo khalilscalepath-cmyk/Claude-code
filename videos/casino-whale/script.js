@@ -1,0 +1,68 @@
+// "He Won $6 Million. So They Invited Him Back." Line by line, with the shots drawn under each line.
+// Shot entry: [shotName, params, cue]. `say` changes spelling for the voice only. `gap` = silence after the line. `sp` = speaking speed.
+const K=[['Akio Kashiwagi','Ah-kee-oh Kah-shee-wah-ghee'],['Marcum','Markum'],['baccarat','bah-kah-rah'],['RAND','Rand']];
+const B=[
+{ch:'Six million, gone',t:"A quiet man in slippers just won six million dollars from you.",sp:1.0,s:[['slippers',{}],['pile',{},'six million']]},
+{t:"It took him two days. He drank tea the whole time. Then he stood up, and went home.",s:[['tea',{}],['elevOut',{},'Then he']]},
+{t:"You own the casino. And tonight, you're going to do something that sounds insane.",s:[['ownerWin',{}]]},
+{t:"You're going to call him, and beg him to come back.",gap:.45,sp:1.0,s:[['ownerCall',{}]]},
+{t:"Because you're about to set a trap. It has no tricks in it, and nothing is rigged. There's one just like it in every casino on earth.",gap:3.0,s:[['trap',{}],['title',{},null]]},
+
+{ch:'The whale',t:"February, nineteen ninety. Atlantic City. You've got a tower, a fountain, and a mountain of debt.",s:[['city',{}],['debt',{},'a mountain']]},
+{t:"Most of your customers play for a few hundred dollars. What you want is a whale. That's the real word for it.",s:[['regulars',{}],['sea',{},'What you']]},
+{t:"This one is a property investor from Tokyo, named Akio Kashiwagi. He bets up to a quarter of a million dollars. On one hand of cards.",s:[['portrait',{}],['oneBet',{},'He bets']]},
+{t:"A month ago, he won about twenty million from a casino in Australia. Your top executive tells you not to invite him.",s:[['aussie',{}],['advice',{},'Your top']]},
+{t:"So you invite him.",gap:.55,sp:.95,s:[['invite',{}]]},
+{t:"You give him a penthouse, a butler, a grand piano, and a jade Buddha worth eight hundred thousand dollars.",s:[['penthouse',{}]]},
+{t:"He goes upstairs. And for two days, nobody sees him.",gap:.5,s:[['hallway',{}]]},
+
+{ch:'One percent',t:"Then, on Friday night, the elevator opens. Striped shirt. Black slippers. One reporter says he looks like a man who came on the bus to play the quarter slots.",s:[['elevIn',{}],['reporter',{},'One reporter']]},
+{t:"The game is baccarat, and it's the simplest thing in the building. Two hands of cards. You bet on the one that lands closer to nine.",s:[['cards',{}]]},
+{t:"There's no skill in it. It's almost a coin flip.",s:[['coin',{}]]},
+{t:"Almost. On average, you keep about one dollar out of every hundred he bets. That's your entire advantage.",s:[['hundred',{}]]},
+{t:"So on one giant hand, your edge is worth about three thousand dollars. But the swing is two hundred and fifty thousand. Either way.",s:[['swing',{}]]},
+{t:"Half an hour in, you're down a million.",s:[['table',{v0:0,v1:-1,cueF:'down a',mood:'flat'}]]},
+{t:"You go to bed. You can't sleep. You call down to the floor. Four million.",s:[['bed',{}],['bedCall',{},'You call']]},
+{t:"He's won so many chips that he's stacking them on the carpet.",s:[['pile',{wide:1}]]},
+{t:"And lying there in the dark, you finally get it. You built a casino so you'd never have to gamble. And tonight, you're the gambler.",gap:.5,sp:1.0,s:[['bedDark',{}]]},
+{t:"Two days in, he gets tired of strangers staring at him. He says good night, and he takes six million dollars home to Tokyo.",s:[['gawk',{}],['plane',{},'and he takes']]},
+
+{ch:'The mathematician',t:"Now, you could get angry. And you do. But then you hire Jess Marcum.",s:[['angry',{}],['marcum',{},'But then']]},
+{t:"He used to work at RAND, the place that did the math on nuclear war. Now he does the math on your card table.",s:[['chalk',{}]]},
+{t:"He checks everything. And he tells you nothing went wrong. The cards were fine. The edge was fine. You just didn't get enough of it.",s:[['report',{}]]},
+{t:"Take a coin that's very slightly bent. Flip it ten times, and anything can happen.",s:[['bent',{}],['walks',{n:10},'Flip it']]},
+{t:"Flip it ten thousand times, and the bend almost always shows.",s:[['walks',{n:10000}]]},
+{t:"That's why everything in your building is there to buy more flips. The free drinks. The free room. The clock you never put on the wall.",s:[['freebies',{}]]},
+{t:"There's even a formula. Average bet, times hands an hour, times hours, times the edge. Casinos call it your theo. It's what they expect you to lose, and it's what pays for your free breakfast.",say:[['theo','thee-oh']],s:[['theo',{}],['breakfast',{},"and it's what"]]},
+{t:"So a man who wins six million isn't your problem. Your problem is a man who wins six million, and leaves.",gap:.6,sp:1.0,s:[['exit',{}]]},
+
+{ch:'The freeze-out',t:"Marcum helps you write a deal. It's called a freeze-out. The whale brings twelve million, and he plays until he's doubled it, or lost everything. No leaving in the middle.",s:[['contract',{}]]},
+{t:"It sounds fair. Double or nothing. If he put the whole twelve million on one hand, he'd win about forty-nine times out of a hundred.",s:[['fair',{}]]},
+{t:"But he won't. He'll bet a couple of hundred thousand, again and again, for days. And Marcum works out what that does.",s:[['stairs',{}]]},
+{t:"After seventy-five hours at the table, his chance of winning is fifteen percent.",gap:.5,sp:1.0,s:[['curve',{}]]},
+{t:"Same man. Same cards. Same one percent. All you did was make the night longer.",s:[['same',{}]]},
+{t:"Nothing can make him stay. It's only a handshake. You offer it anyway.",s:[['shake',{}]]},
+{t:"And he says yes.",gap:.7,sp:.95,s:[['yes',{}]]},
+
+{ch:'The rematch',t:"In May, he comes back. And he starts winning immediately.",s:[['table',{v0:0,v1:1,cueF:'winning',mood:'sweat',re:1}]]},
+{t:"One million. Three. Five. Nine. That's fifteen million, counting last time.",say:[["Nine. That's fifteen","Nine. So that's, fifteen"]],s:[['climb',{}]]},
+{t:"You're sweating in front of the customers. You leave the room.",s:[['sweat',{}]]},
+{t:"You own the place. You could stop this with one word. And Marcum gives you a different one. Wait.",gap:.6,s:[['button',{}],['wait',{},'And Marcum']]},
+{t:"Hour twenty. Hour forty. Hour sixty.",sp:.95,s:[['hours',{}]]},
+{t:"And nothing dramatic happens. Nobody switches the cards. He just keeps playing, and one percent keeps showing up for work.",s:[['calm',{}],['worker',{},'and one']]},
+{t:"Nine up becomes five. Five becomes zero. And then the chips start walking back to your side of the table.",s:[['slide',{}],['march',{},'And then']]},
+{t:"After six days, he's ten million down. You've got your six back, and four more on top.",gap:.6,s:[['won',{}]]},
+
+{ch:'The bill',t:"And then you do something strange. You stop the game.",s:[['stop',{}]]},
+{t:"His side says the deal was twelve million, and you broke it. You say it was ten. He storms out.",s:[['argue',{}],['storm',{},'He storms']]},
+{t:"And here's the part the math left out. He was playing on credit.",s:[['iou',{}]]},
+{t:"Some of the money arrives. About four million never does.",s:[['mail',{}]]},
+{t:"So six went out, and six came back. After all of that, the best you did was break even.",gap:.5,s:[['even',{}]]},
+{t:"Two years later, your casino is bankrupt.",gap:1.15,sp:.98,s:[['bankrupt',{}]]},
+{t:"And the whale is dead, murdered at home in Japan, still owing millions to casinos.",gap:.7,sp:.98,s:[['chair',{}]]},
+{t:"All of this happened. The casino was the Trump Plaza. And the owner you've been playing for the last five minutes, was Donald Trump.",gap:.6,sp:1.0,s:[['paper',{}]]},
+{ch:'The one move',t:"There was one move in this whole story that nobody had an answer for.",sp:1.0,s:[['think',{}]]},
+{t:"It was back in February. He was six million up. He was tired. And he stood up, and walked to the elevator.",sp:.98,s:[['getup',{}],['elevOut',{end:1},'and walked']]},
+{t:"No formula beats that. All the house could do was ask him to come back.",gap:1.2,sp:.98,s:[['ring',{}],['endcard',{},null]]},
+];
+for(const b of B)b.say=[...(b.say||[]),...K];module.exports=B;

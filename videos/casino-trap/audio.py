@@ -350,7 +350,7 @@ def effects():
       for k in range(n): P(thud(),st(i)+k*D(i)/n,.85);P(bounce(3),st(i)+k*D(i)/n,.5)
   P(boom(),st(55),.75);P(cheer(D(52)),st(52),.22);P(cheer(D(54)),st(54),.3);P(gasp(),st(56),.9);P(chipclack(8,.09),st(52)+.5,.7)
   P(rolling(D(57),.35,.1),st(57),.35);P(jingle([84,88,96],.05,.9),st(58)+.5,.45);P(scribble(1.0),st(59)+.1,1.3);P(scribble(1.3),st(59)+1.2,1.3);P(thud(),cue(59,'The martingale'),.45);P(scribble(.5),cue(59,'The martingale')+.25,1.3)
-  for k in range(3): P(jingle([79+2*k,84+2*k,88+2*k],.05,.6),cue(60,'Ten',k),.5);P(chipclack(3),cue(60,'Ten',k),.7)
+  for k in range(3): P(jingle([72+2*k,76+2*k,79+2*k],.05,.6),cue(60,'Ten',k),.4);P(chipclack(3),cue(60,'Ten',k),.7)
   P(jingle([72,76,79,84,79,84],.09,1),st(61)+.1,.45);P(cheer(D(61)+.1),st(61),.25)
   for k,c in enumerate(('Ten','Twenty','Forty','Eighty','A hundred and')): P(chipclack(2+2*k),cue(62,c),.8);P(thud(),cue(62,c),.35+.12*k)
   P(boom(46,1.8),cue(62,"and youre down"),.55);P(pop(300),st(63)+.2,.6);P(buzz(),cue(63,'You have'),.6)
@@ -364,7 +364,7 @@ def effects():
   P(jingle([88,91,96],.07,1.2),cue(72,'The jackpot'),.5);P(reelspin(D(73)),st(73),.75)
   for k in range(int(D(74)/.55)): P(heart(),st(74)+.2+k*(.8 if st(74)+k*.8<cue(74,'And it') else .8),.45) if st(74)+.2+k*.8<en(74)-.4 else None
   P(jingle([84,88,91,96],.06,1.3),cue(74,'And it'),.5)
-  J=jingle([72,76,79,84,88,91,96,91,88,84,88,91,96,100],.085,1.0);P(J,st(75),.75);P(J,st(75)+1.25,.6);P(boom(60,1),st(75),.5);P(cheer(2.2),st(75),.3);P(jingle([91,96,91,96,91,96],.09,.4),st(75)+.2,.4);P(paper(),cue(75,'You bet'),1);P(jingle([76,75,74,73,72],.15,.7),cue(75,'You won thirty'),.5);P(thud(),cue(75,'You won thirty')+.7,.5);P(J,st(76),.3)
+  J=jingle([72,76,79,84,88,91,96,91,88,84,88,91,96,100],.085,1.0);P(J,st(75),.75);P(J,st(75)+1.25,.36);P(boom(60,1),st(75),.5);P(cheer(2.2),st(75),.3);P(jingle([91,96,91,96,91,96],.09,.4),st(75)+.2,.4);P(paper(),cue(75,'You bet'),1);P(jingle([76,75,74,73,72],.15,.7),cue(75,'You won thirty'),.5);P(thud(),cue(75,'You won thirty')+.7,.5);P(J,st(76),.16)
   for k in range(9): P(edge(np.sin(2*np.pi*1000*tt(.09)),.005,.02),st(77)+.4+k*.62,.09)
   P(bell(1650,1),st(78)+.4,.5);P(bell(1750,1),st(78)+.75,.5);P(bell(1650,1),cue(78,'twice'),.5)
   P(reelspin(D(79)),st(79),.35);P(paper(.3),st(79)+.2,1)
@@ -415,6 +415,6 @@ dk=smooth(on,.05,.45)
 rms=lambda x:np.sqrt(np.mean(x[np.abs(x).sum(1)>1e-4]**2))
 print('raw rms  music %.4f sfx %.4f voice %.4f'%(rms(mus),rms(fx),np.sqrt(np.mean(v[e>.02]**2))))
 mus=np.tanh(mus*1.3)/1.3; fx=np.tanh(fx*.95)
-M=mus*(1-.62*dk)[:,None]; F=fx*(1-.45*dk)[:,None]; X=M+F+v[:,None]
+M=mus*(1-.62*dk)[:,None]; F=fx*(1-.62*dk)[:,None]; X=M+F+v[:,None]
 X=X[:int(T['dur']*SR)]; f=int(1.2*SR); X[-f:]*=np.linspace(1,0,f)[:,None]
 sf.write(W+'/music.wav',M[:len(X)],SR);sf.write(W+'/sfx.wav',F[:len(X)],SR);sf.write(W+'/mix.wav',X/max(1,np.abs(X).max()/.98),SR,subtype='PCM_24');print('peak',np.abs(X).max())

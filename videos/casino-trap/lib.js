@@ -32,6 +32,7 @@ const CAST={
  thorp:{skin:'#f3dcc3',shirt:'#54647a',pants:'#3d4857',shoe:'#2a2224',hair:['slick','#2d2322'],glasses:1,tie:'#7b2f2f',suit:1},
  kid:{skin:'#e2b993',shirt:'#e98232',pants:'#4a5a80',shoe:'#f2f2f2',hair:['short','#2b1d18'],hat:['cap','#c93434'],hood:1},
  bro:{skin:'#efdcc4',shirt:'#5d7a4a',pants:'#4d4640',shoe:'#3a2a22',hair:['short','#6b5642'],old:1},
+ eng:{skin:'#f1d3b8',shirt:'#e9e4d4',pants:'#5a5148',shoe:'#2a2224',hair:['short','#c08a4a'],tie:'#2c6e7f',stache:'#a87438'},
  prof:{skin:'#f0d4ba',shirt:'#7c5aa6',pants:'#3a3550',shoe:'#2a2224',hair:['bob','#2a1d1b']},
 };
 const RND=[['#c94f4f','mess','#3a261c'],['#d9a441','bob','#7a3b1e'],['#5b7fc7','short','#1f1818'],['#7a9b57','bald','#8c8378'],['#a65fa8','bun','#c98a3a'],['#e07b52','curly','#4a2c20'],['#4f9d9a','slick','#201a1c'],['#c76b8f','bob','#e0b04e']];
@@ -67,7 +68,7 @@ function hat(x,h){if(!h)return;const[c,k]=h;
   if(c=='cap'){x.beginPath();x.moveTo(-100,-30);x.bezierCurveTo(-104,-120,104,-120,100,-30);x.closePath();fs(x,k,INK,9);x.beginPath();x.moveTo(20,-40);x.bezierCurveTo(80,-56,150,-40,156,-20);x.bezierCurveTo(110,-20,60,-22,16,-20);x.closePath();fs(x,'#9c2525',INK,8)}
   if(c=='top'){rr(x,-68,-206,136,150,8,k,INK,9);rr(x,-68,-88,136,26,2,'#7d1d2b',INK,6);ell(x,0,-58,118,20,k,INK,9);curve(x,-46,-190,-50,-150,-46,-100,'rgba(255,255,255,.2)',8)}}
 
-function face(x,f,t,o){const lk=(f.look||0)*16,ly=(f.lookY||0)*12,L=-34+lk,R=36+lk,Y=8+ly,bl=((t*1000+(o.seed||0)*777)%3700)<130&&!f.noblink;
+function face(x,f,t,o){const lk=(f.look||0)*16,ly=(f.lookY||0)*12,L=-34+lk,R=36+lk,Y=8+ly,bl=((t*1000+1500+(o.seed||0)*777)%3700)<130&&!f.noblink;
   x.lineCap='round';let e=f.eyes||'dot';if(bl&&['dot','half','wide'].includes(e))e='closed';
   for(const[q,X]of[[-1,L],[1,R]]){
     if(e=='dot'){ell(x,X,Y,9,13,INK,null);circ(x,X+3,Y-5,3.4,'#fff',null)}
