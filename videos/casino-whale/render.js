@@ -11,7 +11,7 @@ function frame(t){let s=T.shots[0];for(const q of T.shots){if(q.start<=t+1e-6)s=
   const e={t:lt,p:clamp(lt/d),d,T:t,o:s.o||{},cue:f=>cueN(f,0),cueN};x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.fillStyle='#000';x.fillRect(0,0,W,H);x.save();
   if(!S[s.name])throw Error('no shot '+s.name);S[s.name](x,e);x.restore();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(vg,0,0);x.drawImage(GR[0],0,0,W,H);
   for(const c of T.chapters){const q=(t-c.t+.12)/.42;if(c.t>0&&q>-1&&q<1)L.back(x,W/2+q*2700,H/2,2.9,{rot:-.12+q*.25,c:L.P.red})}
-  let k=0;if(t<.2)k=1-t/.2;if(t>T.dur-.9)k=(t-T.dur+.9)/.9;if(k>0){x.fillStyle=`rgba(12,8,8,${clamp(k)})`;x.fillRect(0,0,W,H)}}
+  let k=0;if(t>T.dur-.9)k=(t-T.dur+.9)/.9;if(k>0){x.fillStyle=`rgba(12,8,8,${clamp(k)})`;x.fillRect(0,0,W,H)}}
 module.exports={frame,C,T};
 if(mode=='sheet'){const from=+(a||0),n=+(b||24),L0=T.shots.slice(from,from+n);const cols=5,cw=480,ch=270,[c,y]=cv(cols*cw,Math.ceil(L0.length/cols)*ch);L0.forEach((s,i)=>{const f=process.env.AT?+process.env.AT:.78;frame(s.start+(s.end-s.start)*f);y.drawImage(C,(i%cols)*cw,(i/cols|0)*ch,cw,ch);y.fillStyle='#fff';y.strokeStyle='#000';y.lineWidth=4;y.font='20px PH';const q=(from+i)+' '+s.name;y.strokeText(q,(i%cols)*cw+8,(i/cols|0)*ch+22);y.fillText(q,(i%cols)*cw+8,(i/cols|0)*ch+22)});fsx.writeFileSync(outp,c.toBuffer('image/jpeg',86))}
 if(mode=='frame'){frame(+a);fsx.writeFileSync(outp,C.toBuffer('image/png'))}

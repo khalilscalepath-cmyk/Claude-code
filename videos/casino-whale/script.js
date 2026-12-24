@@ -1,6 +1,6 @@
 // "He Won $6 Million. So They Invited Him Back." Line by line, with the shots drawn under each line.
 // Shot entry: [shotName, params, cue]. `say` changes spelling for the voice only. `gap` = silence after the line. `sp` = speaking speed.
-const K=[['Akio Kashiwagi','Ah-kee-oh Kah-shee-wah-ghee'],['Marcum','Markum'],['baccarat','bah-kah-rah'],['RAND','Rand']];
+const K=[['Akio Kashiwagi','Ah-kee-oh Kah-shee-wah-ghee'],['Marcum','Markum'],['baccarat','bah-kuh-rah'],['RAND','Rand']];
 const B=[
 {ch:'Six million, gone',t:"A quiet man in slippers just won six million dollars from you.",sp:1.0,s:[['slippers',{}],['pile',{},'six million']]},
 {t:"It took him two days. He drank tea the whole time. Then he stood up, and went home.",s:[['tea',{}],['elevOut',{},'Then he']]},
@@ -57,7 +57,7 @@ const B=[
 {t:"His side says the deal was twelve million, and you broke it. You say it was ten. He storms out.",s:[['argue',{}],['storm',{},'He storms']]},
 {t:"And here's the part the math left out. He was playing on credit.",s:[['iou',{}]]},
 {t:"Some of the money arrives. About four million never does.",s:[['mail',{}]]},
-{t:"So six went out, and six came back. After all of that, the best you did was break even.",gap:.5,s:[['even',{}]]},
+{t:"So six went out, and six came back. After all of that, the best you did was break even.",gap:.95,s:[['even',{}]]},
 {t:"Two years later, your casino is bankrupt.",gap:1.15,sp:.98,s:[['bankrupt',{}]]},
 {t:"And the whale is dead, murdered at home in Japan, still owing millions to casinos.",gap:.7,sp:.98,s:[['chair',{}]]},
 {t:"All of this happened. The casino was the Trump Plaza. And the owner you've been playing for the last five minutes, was Donald Trump.",gap:.6,sp:1.0,s:[['paper',{}]]},
