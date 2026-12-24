@@ -1,0 +1,3 @@
+// pick.js timeline out.jpg "idx[@frac] idx ..."  -> bigger previews of chosen shots
+process.argv.splice(5);const fsx=require('fs');const list=process.argv[4].split(' ');const a=process.argv.slice();process.argv=[a[0],a[1],'none',a[2]];const{frame,C,T}=require('./render.js');const L=require('./lib.js');
+const n=list.length,cols=4,cw=600,ch=338,[c,y]=L.cv(cols*cw,Math.ceil(n/cols)*ch);list.forEach((q,i)=>{const[k,f]=q.split('@');const s=T.shots[+k];frame(s.start+(s.end-s.start)*(f||.8));y.drawImage(C,(i%cols)*cw,(i/cols|0)*ch,cw,ch);y.font='22px PH';y.lineWidth=4;y.strokeText(q+' '+s.name,(i%cols)*cw+8,(i/cols|0)*ch+24);y.fillStyle='#fff';y.fillText(q+' '+s.name,(i%cols)*cw+8,(i/cols|0)*ch+24)});fsx.writeFileSync(a[3],c.toBuffer('image/jpeg',86));
