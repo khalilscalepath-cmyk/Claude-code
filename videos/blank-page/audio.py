@@ -115,7 +115,8 @@ for i,s in enumerate(SH):
         if o['a']<d:put(fx,whoosh(.5,1500,9000),t+o['a'],.3,-.4,.4);put(fx,whoosh(.5,1500,9000),t+o['b'],.3,.4,.4);put(fx,bell(1760),t+o['a']+.5,.16,0,.8);put(fx,beep(990,.12),t+o['b']+.5,.2,.6);put(fx,beep(990,.12),t+o['b']+.7,.2,.6)
         P(t+o['tag'],.35) if 'tag' in o else 0
     if n=='mirror':[put(fx,bell(f,1.2),t+.2+k*.65,.10,.3,.8) for k,f in enumerate((2093,2637,2349,2794)) if .2+k*.65<d]
-    if n=='flashes':[put(fx,bell(f,.9),t+.15+k*.22,.14,-.4+.2*k,.8) for k,f in enumerate((1976,2349,2637,2093,2960))]
+    if n=='flashes':[put(fx,bell(f,.9),t+.15+k*.24,.16,-.4+.2*k,.8) for k,f in enumerate((1976,2349,2637,2093,2960))]
+    if n=='flashes':put(fx,scribble(.25),t+o['war'],.5);[put(fx,whoosh(.4,300,2000),t+o['war']+.3+k*.07,.2,-.5+.25*k) for k in range(5)]
     if n=='medal':put(fx,bell(1568,1.8),t+.3,.22,.4,.6);put(fx,bell(2349,1.8),t+.42,.16,.4,.6)
     if n=='citation':put(fx,scribble(1.05),t+o['w'],.42);[put(fx,scribble(.16)*1.4,t+o['w']+1.35+k*.14,.6) for k in(0,1)]
     if n=='leaves':[put(fx,thud(),t+.2+k*.39,.26*(1-k*.12),0,.9) for k in range(int(d/.39))];P(t+.12,.35)
